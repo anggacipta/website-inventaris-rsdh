@@ -167,9 +167,9 @@ return [
         /*
          * Package Service Providers...
          */
-        \Spatie\Permission\PermissionServiceProvider::class,
-        \Barryvdh\DomPDF\ServiceProvider::class,
-        \Maatwebsite\Excel\ExcelServiceProvider::class,
+        // \Spatie\Permission\PermissionServiceProvider::class,
+        // \Barryvdh\DomPDF\ServiceProvider::class,
+        // \Maatwebsite\Excel\ExcelServiceProvider::class,
         /*
          * Application Service Providers...
          */
@@ -193,8 +193,8 @@ return [
     */
 
     'aliases' => Facade::defaultAliases()->merge([
-        'Pdf' => \Barryvdh\DomPDF\Facade\Pdf::class,
-        'Excel' => Maatwebsite\Excel\Facades\Excel::class,
+        // 'Pdf' => \Barryvdh\DomPDF\Facade\Pdf::class,
+        // 'Excel' => Maatwebsite\Excel\Facades\Excel::class,
     ])->toArray(),
 
 ];

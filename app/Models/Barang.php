@@ -37,6 +37,11 @@ class Barang extends Model
         return $this->belongsTo(UnitKerja::class, 'unit_kerja_id');
     }
 
+    public function unitKerjaTurunan()
+    {
+        return $this->belongsTo(UnitKerjaTurunan::class, 'unit_kerja_turunan_id');
+    }
+
     public function distributors()
     {
         return $this->belongsTo(Distributor::class, 'distributor_id');

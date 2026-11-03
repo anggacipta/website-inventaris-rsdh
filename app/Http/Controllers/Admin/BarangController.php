@@ -10,6 +10,7 @@ use App\Models\KondisiBarang;
 use App\Models\MerkBarang;
 use App\Models\SumberPengadaan;
 use App\Models\UnitKerja;
+use App\Models\UnitKerjaTurunan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dompdf\Options;
 use Illuminate\Support\Facades\DB;
@@ -61,14 +62,14 @@ class BarangController extends Controller
 
         // Get all Barang if the user is from Logistik or IPSRS
         if (in_array($unitKerjaId, [UnitKerja::where('unit_kerja', 'Logistik')->first()->id, UnitKerja::where('unit_kerja', 'IPSRS')->first()->id])) {
-            $query->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'distributors')->orderBy('created_at', 'desc');
+            $query->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'unitKerjaTurunan', 'distributors')->orderBy('created_at', 'desc');
         } else {
             // Get Barang by unit kerja if the user is not from Logistik or IPSRS
             $query->where('unit_kerja_id', $unitKerjaId)
                 ->whereHas('kondisiBarang', function ($query) {
                     $query->where('kondisi_barang', '!=', 'Rusak');
                 })
-                ->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'distributors')->orderBy('created_at', 'desc');
+                ->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'unitKerjaTurunan', 'distributors')->orderBy('created_at', 'desc');
         }
 
         $barangs = $query->paginate(10)->appends($request->except('page'));
@@ -116,6 +117,7 @@ class BarangController extends Controller
             'nama_barang' => 'required',
             'kode_barang' => 'required',
             'unit_kerja_id' => 'required',
+            'unit_kerja_turunan_id' => 'nullable|exists:unit_kerja_turunans,id',
             'kondisi_barang_id' => 'required',
             'jenis_barang_id' => 'required',
             'merk_barang_id' => 'required',
@@ -164,11 +166,14 @@ class BarangController extends Controller
     {
         $barang = Barang::find($id);
         $unit_kerjas = UnitKerja::query()->where('unit_kerja', '!=', 'Default Kategori')->get();
+        $unit_kerja_turunans = ($barang && $barang->unit_kerja_id)
+            ? UnitKerjaTurunan::where('unit_kerja_id', $barang->unit_kerja_id)->get()
+            : collect();
         $merk_barangs = MerkBarang::query()->where('merk_barang', '!=', 'Default Kategori')->get();
         $jenis_barangs = JenisBarang::query()->where('jenis_barang', '!=', 'Default Kategori')->get();
         $kondisi_barangs = KondisiBarang::query()->where('kondisi_barang', '!=', 'Default Kategori')->get();
         $sumber_pengadaans = SumberPengadaan::query()->where('sumber_pengadaan', '!=', 'Default Kategori')->get();
-        return view('dashboard.admin.barang.edit', compact('barang', 'unit_kerjas', 'merk_barangs',
+        return view('dashboard.admin.barang.edit', compact('barang', 'unit_kerjas', 'unit_kerja_turunans', 'merk_barangs',
             'jenis_barangs', 'kondisi_barangs', 'sumber_pengadaans'));
     }
 
@@ -178,6 +183,7 @@ class BarangController extends Controller
             'nama_barang' => 'required',
             'kode_barang' => 'required',
             'unit_kerja_id' => 'required',
+            'unit_kerja_turunan_id' => 'nullable|exists:unit_kerja_turunans,id',
             'jenis_barang_id' => 'required',
             'merk_barang_id' => 'required',
             'sumber_pengadaan_id' => 'required',
@@ -321,7 +327,7 @@ class BarangController extends Controller
         $options = new Options();
         $options->set('isRemoteEnabled', true);
 
-        $barangs = Barang::with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'distributors')->get();
+        $barangs = Barang::with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'unitKerjaTurunan', 'distributors')->get();
         $pdf = Pdf::loadView('dashboard.admin.barang.pdf', compact('barangs'))->setPaper('a4', 'landscape');
         return $pdf->download('laporan_barang.pdf');
     }

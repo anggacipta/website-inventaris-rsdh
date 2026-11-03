@@ -24,6 +24,8 @@ Route::middleware(['auth'])->group(function () {
 
         // Route Unit Kerja
         Route::resource('unit-kerja', \App\Http\Controllers\Admin\UnitKerjaController::class);
+        // Route Unit Kerja Turunan
+        Route::resource('unit-kerja-turunan', \App\Http\Controllers\Admin\UnitKerjaTurunanController::class);
 
         // Route Distributor
         Route::resource('distributor', \App\Http\Controllers\Admin\DistributorController::class);
@@ -157,6 +159,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Get Kode Barang
+    Route::get('unit-kerja/{unitKerjaId}/turunan', [\App\Http\Controllers\Admin\UnitKerjaTurunanController::class, 'getByUnitKerja'])->name('unit-kerja.turunan');
     Route::get('barang/count/{unitKerjaId}', [\App\Http\Controllers\Admin\BarangController::class, 'countByUnitKerja']);
     Route::get('barang/kode-barang/{unitKerjaId}/{jenisBarangId}/{tahunPengadaan}/{id?}', [\App\Http\Controllers\Admin\BarangController::class, 'getKodeBarang']);
 });

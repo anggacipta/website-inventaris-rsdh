@@ -41,6 +41,14 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="mb-3">
+                                        <label for="unit_kerja_turunan" class="form-label">Unit Kerja Turunan / Kamar (Opsional)</label>
+                                        <select class="form-select" name="unit_kerja_turunan_id" id="unit_kerja_turunan">
+                                            <option value="">-- Pilih Unit Kerja Terlebih Dahulu --</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
                                         <label for="distributor" class="form-label">Distributor(bisa dikosongkan)</label>
                                         <select class="form-select js-example-basic-single" name="distributor_id" id="distributor">
                                             <option value="">Pilih Distributor</option>
@@ -187,6 +195,37 @@
 
     <script>
         $(document).ready(function() {
+            // Chained dropdown Unit Kerja -> Unit Kerja Turunan
+            $("select[name='unit_kerja_id']").on('change', function() {
+                var unitKerjaId = $(this).val();
+                var $turunanSelect = $("select[name='unit_kerja_turunan_id']");
+                $turunanSelect.empty().append('<option value="">-- Memuat data kamar... --</option>');
+
+                if (unitKerjaId && unitKerjaId !== 'Pilih unit kerja') {
+                    $.ajax({
+                        url: "{{ url('/unit-kerja') }}/" + unitKerjaId + "/turunan",
+                        type: "GET",
+                        dataType: "json",
+                        success: function(data) {
+                            $turunanSelect.empty();
+                            if (data && data.length > 0) {
+                                $turunanSelect.append('<option value="">-- Pilih Unit Kerja Turunan / Kamar (Opsional) --</option>');
+                                $.each(data, function(key, val) {
+                                    $turunanSelect.append('<option value="' + val.id + '">' + val.nama_turunan + '</option>');
+                                });
+                            } else {
+                                $turunanSelect.append('<option value="">-- Tidak ada turunan/kamar --</option>');
+                            }
+                        },
+                        error: function() {
+                            $turunanSelect.empty().append('<option value="">-- Gagal memuat data --</option>');
+                        }
+                    });
+                } else {
+                    $turunanSelect.empty().append('<option value="">-- Pilih Unit Kerja Terlebih Dahulu --</option>');
+                }
+            });
+
             function formatNumberWithCommas(number) {
                 return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
             }
@@ -239,6 +278,7 @@
 
     <script type="text/javascript">
         $(document).ready(function() {
+
             function fetchKodeBarang() {
                 var unitKerjaId = $("select[name='unit_kerja_id']").val();
                 var jenisBarangId = $("select[name='jenis_barang_id']").val();

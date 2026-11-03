@@ -11,7 +11,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias([
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+            'setRolePrefix' => \App\Http\Middleware\SetRolePrefix::class,
+            'checkrole' => \App\Http\Middleware\CheckRole::class,
+            'protect.route' => \App\Http\Middleware\ProtectRoute::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

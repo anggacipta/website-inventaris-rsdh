@@ -85,7 +85,12 @@
                             <td>{{ $barang->tahun }}</td>
                             <td>{{ 'Rp' . number_format($barang->harga, 0, ',', '.') }}</td>
                             <td>{{ $barang->sumberPengadaan->sumber_pengadaan }}</td>
-                            <td>{{ $barang->unitKerja->unit_kerja }}</td>
+                            <td>
+                                {{ $barang->unitKerja->unit_kerja ?? '-' }}
+                                @if($barang->unitKerjaTurunan)
+                                    <br><span class="badge bg-light text-dark border"><i class="ti ti-corner-down-right"></i> {{ $barang->unitKerjaTurunan->nama_turunan }}</span>
+                                @endif
+                            </td>
                             <td>{{ $barang->jenisBarang->jenis_barang }}</td>
                             <td>{{ $barang->merkBarang->merk_barang }}</td>
                             <td>{{ $barang->kondisiBarang->kondisi_barang }}</td>

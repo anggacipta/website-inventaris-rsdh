@@ -22,6 +22,11 @@ class UnitKerja extends Model
         }
     }
 
+    public function turunans()
+    {
+        return $this->hasMany(UnitKerjaTurunan::class, 'unit_kerja_id');
+    }
+
     public function barang()
     {
         return $this->hasMany(Barang::class, 'unit_kerja_id');

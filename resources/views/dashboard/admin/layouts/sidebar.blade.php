@@ -83,6 +83,14 @@
                             </a>
                         </li>
                         <li class="sidebar-item">
+                            <a href="{{ route('unit-kerja-turunan.index') }}" class="sidebar-link">
+                                <div class="round-16 d-flex align-items-center justify-content-center">
+                                    <i class="ti ti-circle"></i>
+                                </div>
+                                <span class="hide-menu">Data Unit Kerja Turunan</span>
+                            </a>
+                        </li>
+                        <li class="sidebar-item">
                             <a href="{{ route('distributor.index') }}" class="sidebar-link">
                                 <div class="round-16 d-flex align-items-center justify-content-center">
                                     <i class="ti ti-circle"></i>
@@ -330,3 +338,5 @@
     </div>
     <!-- End Sidebar scroll-->
 </aside>
+
+

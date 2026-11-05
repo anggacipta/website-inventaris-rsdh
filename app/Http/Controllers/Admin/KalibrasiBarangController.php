@@ -54,7 +54,7 @@ class KalibrasiBarangController extends Controller
         }
         // End
 
-        $barangs = $query->with(['unitKerja', 'jenisBarang', 'merkBarang', 'distributors'])
+        $barangs = $query->with(['unitKerja', 'unitKerjaTurunan', 'jenisBarang', 'merkBarang', 'distributors'])
             ->whereHas('kondisiBarang', function ($q) {
                 $q->where('kondisi_barang', '!=', 'Rusak')
                 ->where('kondisi_barang', '!=', 'Digantikan');
@@ -75,7 +75,7 @@ class KalibrasiBarangController extends Controller
 
     public function editKalibrasi($id)
     {
-        $barang = Barang::query()->with('unitKerja')->find($id);
+        $barang = Barang::query()->with(['unitKerja', 'unitKerjaTurunan'])->findOrFail($id);
 
         return view('dashboard.admin.kalibrasi_barang.edit', compact('barang'));
     }

@@ -1,236 +1,290 @@
 @extends('dashboard.admin.layouts.main')
+
 @section('content')
     <!--  Header Start -->
     @include('dashboard.admin.layouts.navbar')
     <!--  Header End -->
+
     <div class="container-fluid">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="card-title mb-4">Data Barang</h4>
-                <div>
-                    <a href="{{ route('print.sticker.all') }}" class="btn text-light" style="background-color: darkgreen">Print All Label</a>
-                    @can('create.barang')
-                        <a href="{{ route('barang.create') }}" class="btn btn-primary">Tambah Barang</a>
-                    @endcan
-                </div>
-            </div>
-            <div class="table-responsive">
-                <form action="{{ route('barang.index') }}" method="GET">
-                    <div class="row mb-3">
-                        <div class="col-md-3">
-                            <input type="text" name="search" placeholder="Cari nama, distributor atau kode barang" value="{{ request('search') }}" class="form-control">
-                        </div>
-                        @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
-                            <div class="col-md-3">
-                                <select name="unit_kerja" class="form-control js-example-basic-single">
-                                    <option value="">Pilih Unit Kerja</option>
-                                    @foreach($unitKerjas as $unitKerja)
-                                        <option value="{{ $unitKerja->unit_kerja }}" {{ request('unit_kerja') == $unitKerja->unit_kerja ? 'selected' : '' }}>{{ $unitKerja->unit_kerja }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <select name="jenis_barang" class="form-control js-example-basic-single">
-                                    <option value="">Pilih Jenis Barang</option>
-                                    @foreach($jenisBarangs as $jenisBarang)
-                                        <option value="{{ $jenisBarang->jenis_barang }}" {{ request('jenis_barang') == $jenisBarang->jenis_barang ? 'selected' : '' }}>{{ $jenisBarang->jenis_barang }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endif
-                        <div class="col-md-3">
-                            <button type="submit" class="btn btn-primary">Filter</button>
-                        </div>
+        <div class="card">
+            <div class="card-body">
+                <!-- Page Header -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <h4 class="card-title fw-semibold mb-1">Data Inventaris Barang</h4>
+                        <p class="text-muted mb-0 small">Kelola data inventaris, status pemeliharaan, dan cetak label barcode/stiker.</p>
                     </div>
-                </form>
-                <table id="" class="table table-bordered table-striped">
-                    <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Gambar Barang</th>
-                        <th>Nama Barang</th>
-                        <th>Kode Barang</th>
-                        <th>No Seri</th>
-                        <th>Distributor</th>
-                        <th>No AKL/AKD</th>
-                        <th>Tanggal Pengadaan</th>
-                        <th>Tahun Pengadaan</th>
-                        <th>Harga</th>
-                        <th>Sumber Pengadaan</th>
-                        <th>Unit Kerja</th>
-                        <th>Jenis Barang</th>
-                        <th>Merk Barang</th>
-                        <th>Kondisi Barang</th>
-                        <th>Keterangan</th>
-                        <th>Print Label</th>
-                        <th>Maintenance</th>
-                        <th>Aksi</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @foreach ($barangs as $barang)
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ route('print.sticker.all') }}" target="_blank" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1">
+                            <i class="ti ti-printer fs-4"></i> Cetak Semua Stiker
+                        </a>
+                        @can('create.barang')
+                            <a href="{{ route('barang.create') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+                                <i class="ti ti-plus fs-4"></i> Tambah Barang
+                            </a>
+                        @endcan
+                    </div>
+                </div>
+
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="ti ti-check me-2"></i> {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="ti ti-alert-circle me-2"></i> {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                <!-- Filter Card -->
+                <div class="card bg-light-subtle border mb-4">
+                    <div class="card-body py-3">
+                        <form action="{{ route('barang.index') }}" method="GET">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Pencarian</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="ti ti-search"></i></span>
+                                        <input type="text" name="search" placeholder="Cari nama, distributor, kode barang..." value="{{ request('search') }}" class="form-control">
+                                    </div>
+                                </div>
+
+                                @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold text-muted mb-1">Unit Kerja</label>
+                                        <select name="unit_kerja" class="form-select js-example-basic-single">
+                                            <option value="">Semua Unit Kerja</option>
+                                            @foreach($unitKerjas as $unitKerja)
+                                                <option value="{{ $unitKerja->unit_kerja }}" {{ request('unit_kerja') == $unitKerja->unit_kerja ? 'selected' : '' }}>
+                                                    {{ $unitKerja->unit_kerja }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold text-muted mb-1">Jenis Barang</label>
+                                        <select name="jenis_barang" class="form-select js-example-basic-single">
+                                            <option value="">Semua Jenis Barang</option>
+                                            @foreach($jenisBarangs as $jenisBarang)
+                                                <option value="{{ $jenisBarang->jenis_barang }}" {{ request('jenis_barang') == $jenisBarang->jenis_barang ? 'selected' : '' }}>
+                                                    {{ $jenisBarang->jenis_barang }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
+
+                                <div class="col-md-2 d-flex gap-1">
+                                    <button type="submit" class="btn btn-primary flex-fill">
+                                        <i class="ti ti-filter"></i> Filter
+                                    </button>
+                                    @if(request()->hasAny(['search', 'unit_kerja', 'jenis_barang']))
+                                        <a href="{{ route('barang.index') }}" class="btn btn-outline-secondary" title="Reset Filter">
+                                            <i class="ti ti-refresh"></i>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Table Section -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle text-nowrap mb-3">
+                        <thead class="table-light">
                         <tr>
-                            <th scope="row">{{ $loop->iteration }}</th>
-                            @if($barang->photo == 'no_image.png')
-                                <td><img src="{{asset('images/no_image/no_image.png')}}" width="100" height="100" alt=""></td>
-                            @else
-                                <td><img src="{{asset('images/' . $barang->photo)}}" width="100" height="100" alt=""></td>
-                            @endif
-                            <td>{{ $barang->nama_barang }}</td>
-                            <td>{{ $barang->kode_barang }}</td>
-                            <td>{{ $barang->no_seri }}</td>
-                            <td>{{ $barang->distributors->nama_distributor ?? 'Tidak ada distributor resmi' }}</td>
-                            <td>{{ $barang->no_akl_akd }}</td>
-                            <td>{{ $barang->tahun_pengadaan }}</td>
-                            <td>{{ $barang->tahun }}</td>
-                            <td>{{ 'Rp' . number_format($barang->harga, 0, ',', '.') }}</td>
-                            <td>{{ $barang->sumberPengadaan->sumber_pengadaan }}</td>
-                            <td>
-                                {{ $barang->unitKerja->unit_kerja ?? '-' }}
-                                @if($barang->unitKerjaTurunan)
-                                    <br><span class="badge bg-light text-dark border"><i class="ti ti-corner-down-right"></i> {{ $barang->unitKerjaTurunan->nama_turunan }}</span>
-                                @endif
-                            </td>
-                            <td>{{ $barang->jenisBarang->jenis_barang }}</td>
-                            <td>{{ $barang->merkBarang->merk_barang }}</td>
-                            <td>{{ $barang->kondisiBarang->kondisi_barang }}</td>
-                            <td>{{ $barang->keterangan }}</td>
-                            <td><a href="{{ route('print.sticker', $barang->id) }}" class="btn text-light" style="background-color: deepskyblue">Print</a></td>
-                            <td>
-                                @if($barang->kondisiBarang->kondisi_barang == 'Maintenance' || $barang->kondisiBarang->kondisi_barang == 'Maintenance Lanjutan')
-                                    <span class="btn btn-info">Sedang Maintenance</span>
-                                @elseif($barang->kondisiBarang->kondisi_barang == 'Rusak')
-                                    <span class="btn btn-danger">Barang telah rusak</span>
-                                @elseif($barang->kondisiBarang->kondisi_barang == 'Digantikan')
-                                    <span class="btn" style="background-color: #3cea3f; color: white">Barang telah digantikan</span>
-                                @else
-                                    <a href="{{ route('maintenance.create', $barang->id) }}" class="btn btn-success">Maintenance</a>
-                                @endif
-                            </td>
-                            <td class="">
-                                @can('update.barang')
-                                    <a href="{{ route('barang.edit', $barang->id) }}" class="btn btn-warning mb-2">Edit</a>
-                                @endcan
-                                @can('delete.barang')
-                                    <a href="{{ route('create.log.barang', $barang->id) }}" class="btn btn-danger">Hapus</a>
-                                @endcan
-                            </td>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th class="text-center" style="width: 70px;">Foto</th>
+                            <th>Nama Barang</th>
+                            <th>Kode Barang</th>
+                            <th>Unit Kerja & Lokasi</th>
+                            <th>Merk / Jenis</th>
+                            <th>No Seri / AKD</th>
+                            <th>Pengadaan</th>
+                            <th>Harga</th>
+                            <th>Distributor</th>
+                            <th class="text-center">Kondisi</th>
+                            <th>Keterangan</th>
+                            <th class="text-center" style="width: 150px;">Aksi</th>
                         </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-                <div class="d-flex justify-content-center">
-                    {{ $barangs->links('pagination::bootstrap-4') }}
+                        </thead>
+                        <tbody>
+                        @forelse ($barangs as $barang)
+                            <tr>
+                                <td class="text-center">{{ ($barangs->currentPage() - 1) * $barangs->perPage() + $loop->iteration }}</td>
+                                <td class="text-center">
+                                    @if($barang->photo == 'no_image.png' || empty($barang->photo))
+                                        <img src="{{ asset('images/no_image/no_image.png') }}" class="rounded border object-fit-cover" width="55" height="55" alt="No image">
+                                    @else
+                                        <a href="{{ asset('images/' . $barang->photo) }}" target="_blank">
+                                            <img src="{{ asset('images/' . $barang->photo) }}" class="rounded border object-fit-cover shadow-sm" width="55" height="55" alt="{{ $barang->nama_barang }}">
+                                        </a>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="fw-semibold text-dark">{{ $barang->nama_barang }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $barang->kode_barang }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ $barang->unitKerja->unit_kerja ?? '-' }}</div>
+                                    @if($barang->unitKerjaTurunan)
+                                        <span class="badge bg-light text-dark border">
+                                            <i class="ti ti-corner-down-right"></i> {{ $barang->unitKerjaTurunan->nama_turunan }}
+                                        </span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div><strong>Merk:</strong> {{ $barang->merkBarang->merk_barang ?? '-' }}</div>
+                                    <div class="text-muted small"><strong>Jenis:</strong> {{ $barang->jenisBarang->jenis_barang ?? '-' }}</div>
+                                </td>
+                                <td class="small">
+                                    <div><strong>Seri:</strong> {{ $barang->no_seri ?: '-' }}</div>
+                                    <div class="text-muted"><strong>AKD:</strong> {{ $barang->no_akl_akd ?: '-' }}</div>
+                                </td>
+                                <td class="small">
+                                    <div><strong>Tgl:</strong> {{ $barang->tahun_pengadaan ? \Carbon\Carbon::parse($barang->tahun_pengadaan)->format('d/m/Y') : '-' }}</div>
+                                    <div class="text-muted"><strong>Sumber:</strong> {{ $barang->sumberPengadaan->sumber_pengadaan ?? '-' }}</div>
+                                </td>
+                                <td class="fw-semibold text-dark">
+                                    Rp {{ number_format($barang->harga, 0, ',', '.') }}
+                                </td>
+                                <td class="small text-muted">
+                                    {{ $barang->distributors->nama_distributor ?? ($barang->distributor ?: '-') }}
+                                </td>
+                                <td class="text-center">
+                                    @php
+                                        $kondisi = $barang->kondisiBarang->kondisi_barang ?? '-';
+                                    @endphp
+                                    @if(in_array($kondisi, ['Maintenance', 'Maintenance Lanjutan']))
+                                        <span class="badge bg-warning text-dark"><i class="ti ti-tool"></i> {{ $kondisi }}</span>
+                                    @elseif($kondisi == 'Rusak')
+                                        <span class="badge bg-danger"><i class="ti ti-alert-triangle"></i> Rusak</span>
+                                    @elseif($kondisi == 'Digantikan')
+                                        <span class="badge bg-secondary"><i class="ti ti-replace"></i> Digantikan</span>
+                                    @else
+                                        <span class="badge bg-success"><i class="ti ti-circle-check"></i> {{ $kondisi }}</span>
+                                    @endif
+                                </td>
+                                <td class="small text-truncate" style="max-width: 160px;" title="{{ $barang->keterangan }}">
+                                    {{ $barang->keterangan ?: '-' }}
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                        <!-- Cetak Stiker -->
+                                        <a href="{{ route('print.sticker', $barang->id) }}" target="_blank" class="btn btn-outline-info btn-sm p-1 px-2" title="Cetak Stiker Label">
+                                            <i class="ti ti-printer"></i>
+                                        </a>
+
+                                        <!-- Maintenance Action -->
+                                        @if($barang->kondisiBarang->kondisi_barang == 'Maintenance' || $barang->kondisiBarang->kondisi_barang == 'Maintenance Lanjutan')
+                                            <a href="{{ route('maintenance.index') }}" class="btn btn-warning btn-sm p-1 px-2" title="Sedang Maintenance">
+                                                <i class="ti ti-tool"></i>
+                                            </a>
+                                        @elseif($barang->kondisiBarang->kondisi_barang == 'Rusak')
+                                            <a href="{{ route('penggantian.barang.edit', $barang->id) }}" class="btn btn-danger btn-sm p-1 px-2" title="Ganti Barang Rusak">
+                                                <i class="ti ti-refresh"></i>
+                                            </a>
+                                        @elseif($barang->kondisiBarang->kondisi_barang != 'Digantikan')
+                                            <a href="{{ route('maintenance.create', $barang->id) }}" class="btn btn-outline-success btn-sm p-1 px-2" title="Ajukan Maintenance">
+                                                <i class="ti ti-tool"></i>
+                                            </a>
+                                        @endif
+
+                                        <!-- Edit -->
+                                        @can('update.barang')
+                                            <a href="{{ route('barang.edit', $barang->id) }}" class="btn btn-outline-primary btn-sm p-1 px-2" title="Edit Barang">
+                                                <i class="ti ti-edit"></i>
+                                            </a>
+                                        @endcan
+
+                                        <!-- Hapus -->
+                                        @can('delete.barang')
+                                            <a href="{{ route('create.log.barang', $barang->id) }}" class="btn btn-outline-danger btn-sm p-1 px-2" title="Hapus Barang">
+                                                <i class="ti ti-trash"></i>
+                                            </a>
+                                        @endcan
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="13" class="text-center py-4 text-muted">
+                                    <i class="ti ti-inbox fs-8 d-block mb-2"></i>
+                                    Tidak ada data barang yang ditemukan.
+                                </td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
-            <div class="mt-4" style="max-width: 600px;">
-                <form action="{{ route('barang.pdf') }}" method="GET" class="d-inline" id="export-form">
-                    <div class="row">
-                        <div class="col-3">
-                            <select name="format_export" class="form-select me-2 js-example-basic-single">
-                                <option value="pdf">PDF</option>
-                                <option value="excel">Excel</option>
-                            </select>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                    <div class="small text-muted">
+                        Menampilkan {{ $barangs->firstItem() ?? 0 }} sampai {{ $barangs->lastItem() ?? 0 }} dari {{ $barangs->total() }} barang
+                    </div>
+                    <div>
+                        {{ $barangs->links('pagination::bootstrap-5') }}
+                    </div>
+                </div>
+
+                <!-- Export Section for IPRS / Server -->
+                @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
+                    <div class="card border mt-4">
+                        <div class="card-header bg-light py-2">
+                            <span class="fw-semibold small"><i class="ti ti-download me-1"></i> Ekspor Laporan Data Barang</span>
                         </div>
-                        <div class="col-3">
-                            <select name="jenis_barang" class="form-control js-example-basic-single">
-                                <option value="">Pilih Jenis Barang</option>
-                                @foreach($jenisBarangs as $jenisBarang)
-                                    <option value="{{ $jenisBarang->jenis_barang }}">{{ $jenisBarang->jenis_barang }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-3">
-                            <select name="unit_kerja" class="form-select me-2 js-example-basic-single">
-                                <option value="">Pilih Unit Kerja</option>
-                                @foreach($unitKerjas as $unitKerja)
-                                    <option value="{{ $unitKerja->unit_kerja }}">{{ $unitKerja->unit_kerja }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-3">
-                            <select name="tahun" class="form-select js-example-basic-single">
-                                <option value="" class="">Pilih Tahun</option>
-                                @for($i = now()->year; $i >= now()->year - 10; $i--)
-                                    <option value="{{ $i }}" {{ request('tahun') == $i ? 'selected' : '' }}>{{ $i }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="col-3 mt-2">
-                            <button type="submit" class="btn btn-primary" id="export-btn">
-                                Export
-                                <span id="spinner" class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
-                            </button>
+                        <div class="card-body py-3">
+                            <form action="{{ route('barang.pdf') }}" method="GET" id="export-form">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-2 col-sm-6">
+                                        <select name="format_export" class="form-select form-select-sm">
+                                            <option value="pdf">Format PDF</option>
+                                            <option value="excel">Format Excel</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6">
+                                        <select name="jenis_barang" class="form-select form-select-sm js-example-basic-single">
+                                            <option value="">Semua Jenis Barang</option>
+                                            @foreach($jenisBarangs as $jenisBarang)
+                                                <option value="{{ $jenisBarang->jenis_barang }}">{{ $jenisBarang->jenis_barang }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6">
+                                        <select name="unit_kerja" class="form-select form-select-sm js-example-basic-single">
+                                            <option value="">Semua Unit Kerja</option>
+                                            @foreach($unitKerjas as $unitKerja)
+                                                <option value="{{ $unitKerja->unit_kerja }}">{{ $unitKerja->unit_kerja }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6">
+                                        <select name="tahun" class="form-select form-select-sm js-example-basic-single">
+                                            <option value="">Semua Tahun</option>
+                                            @for($i = now()->year; $i >= now()->year - 10; $i--)
+                                                <option value="{{ $i }}">{{ $i }}</option>
+                                            @endfor
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-12">
+                                        <button type="submit" class="btn btn-outline-success btn-sm w-100" id="export-btn">
+                                            <i class="ti ti-file-export me-1"></i> Download Laporan
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
                         </div>
                     </div>
-                </form>
+                @endif
             </div>
-            @endif
+            @include('dashboard.admin.layouts.footer')
         </div>
-        @include('dashboard.admin.layouts.footer')
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const deleteForms = document.querySelectorAll('.delete-form');
-            deleteForms.forEach(form => {
-                form.addEventListener('submit', function (event) {
-                    event.preventDefault();
-                    Swal.fire({
-                        title: 'Apakah kamu yakin?',
-                        text: "Kamu dapat mengembalikan data ini nantinya",
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Ya, hapus!'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            form.submit();
-                        }
-                    });
-                });
-            });
-
-            // const exportForm = document.getElementById('export-form');
-            // const exportBtn = document.getElementById('export-btn');
-            // const spinner = document.getElementById('spinner');
-            //
-            // exportForm.addEventListener('submit', function (event) {
-            //     event.preventDefault();
-            //     spinner.style.display = 'inline-block';
-            //     exportBtn.disabled = true;
-            //
-            //     const formData = new FormData(exportForm);
-            //     const queryString = new URLSearchParams(formData).toString();
-            //     const url = `${exportForm.action}?${queryString}`;
-            //
-            //     fetch(url)
-            //         .then(response => response.blob())
-            //         .then(blob => {
-            //             const url = window.URL.createObjectURL(blob);
-            //             const a = document.createElement('a');
-            //             a.style.display = 'none';
-            //             a.href = url;
-            //             a.download = 'laporan_barang.' + (formData.get('format_export') === 'pdf' ? 'pdf' : 'xlsx');
-            //             document.body.appendChild(a);
-            //             a.click();
-            //             window.URL.revokeObjectURL(url);
-            //         })
-            //         .catch(error => console.error('Error:', error))
-            //         .finally(() => {
-            //             spinner.style.display = 'none';
-            //             exportBtn.disabled = false;
-            //         });
-            // });
-        });
-    </script>
-
-    <script>
-        $('#bs-example-modal-md').on('show.bs.modal', function(event) {
-            const id = $(event.relatedTarget).data('id');
-            $(this).find('#barangId').val(id);
-        });
-    </script>
 @endsection

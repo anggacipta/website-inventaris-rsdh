@@ -26,9 +26,9 @@ class DashboardController extends Controller
         $iprsCount = $maintenances->where('diperbaiki', 'ipsrs')->count();
         $vendorCount = $maintenances->where('diperbaiki', 'vendor')->count();
 
-        $serverPercentage = $total ? ($serverCount / $total) * 100 : 0;
-        $iprsPercentage = $total ? ($iprsCount / $total) * 100 : 0;
-        $vendorPercentage = $total ? ($vendorCount / $total) * 100 : 0;
+        $serverPercentage = $total ? round(($serverCount / $total) * 100, 1) : 0;
+        $iprsPercentage = $total ? round(($iprsCount / $total) * 100, 1) : 0;
+        $vendorPercentage = $total ? round(($vendorCount / $total) * 100, 1) : 0;
 
         // Calculate monthly additions
         $barangByJenis = Barang::selectRaw('jenis_barang_id, COUNT(*) as count')
@@ -36,9 +36,10 @@ class DashboardController extends Controller
             ->orderBy('jenis_barang_id')
             ->get()
             ->mapWithKeys(function ($item) {
-                return [$item->jenisBarang->jenis_barang => $item->count];
+                return [($item->jenisBarang?->jenis_barang ?? 'Lainnya') => $item->count];
             })
             ->toArray();
+
         $monthlyAdditionsMaintenance = Maintenance::selectRaw('MONTH(created_at) as month, COUNT(*) as count')
             ->groupBy('month')
             ->orderBy('month')
@@ -51,30 +52,54 @@ class DashboardController extends Controller
             ->toArray();
 
         // Fill in missing months with 0
-//        $monthlyAdditionsBarang = array_replace(array_fill(1, 12, 0), $monthlyAdditionsBarang);
         $monthlyAdditionsMaintenance = array_replace(array_fill(1, 12, 0), $monthlyAdditionsMaintenance);
 
         // Calculate current and previous month additions
         $currentMonthMaintenancesDiperbaiki = Maintenance::whereMonth('created_at', $currentMonth)->whereHas('kondisiBarang', function ($query) {
             $query->where('kondisi_barang', '=', 'Berhasil Diperbaiki');
         })->count();
+
         $currentMonthMaintenances = Maintenance::whereMonth('created_at', $currentMonth)
             ->whereHas('kondisiBarang', function ($query) {
                 $query->where('kondisi_barang', '=', 'Maintenance')
                     ->orWhere('kondisi_barang', '=', 'Maintenance Lanjutan');
             })->count();
 
-//        $currentMonthAdditionsBarang = $monthlyAdditionsBarang[$currentMonth] ?? 0;
-//        $previousMonthAdditionsBarang = $monthlyAdditionsBarang[$previousMonth] ?? 0;
         $currentMonthAdditionsMaintenance = $monthlyAdditionsMaintenance[$currentMonth] ?? 0;
         $previousMonthAdditionsMaintenance = $monthlyAdditionsMaintenance[$previousMonth] ?? 0;
 
         // Calculate percentage change
-//        $percentageChangeBarang = $previousMonthAdditionsBarang ? (($currentMonthAdditionsBarang - $previousMonthAdditionsBarang) / $previousMonthAdditionsBarang) * 100 : 0;
         $percentageChangeMaintenance = $previousMonthAdditionsMaintenance ? (($currentMonthAdditionsMaintenance - $previousMonthAdditionsMaintenance) / $previousMonthAdditionsMaintenance) * 100 : 0;
 
-        return view('dashboard.admin.index', compact('serverPercentage', 'iprsPercentage', 'vendorPercentage',
+        // Extra KPI statistics
+        $totalNormal = Barang::whereHas('kondisiBarang', function ($q) {
+            $q->where('kondisi_barang', 'Normal');
+        })->count();
+
+        $totalMaintenanceAktif = Barang::whereHas('kondisiBarang', function ($q) {
+            $q->whereIn('kondisi_barang', ['Maintenance', 'Maintenance Lanjutan']);
+        })->count();
+
+        $totalRusak = Barang::whereHas('kondisiBarang', function ($q) {
+            $q->where('kondisi_barang', 'Rusak');
+        })->count();
+
+        $totalPerluKalibrasi = Barang::whereNotNull('tanggal_kalibrasi')
+            ->whereDate('tanggal_kalibrasi', '<=', now()->addDays(30))
+            ->count();
+
+        $latestMaintenances = Maintenance::with(['barang.unitKerja', 'kondisiBarang'])
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        return view('dashboard.admin.index', compact(
+            'serverPercentage', 'iprsPercentage', 'vendorPercentage',
+            'serverCount', 'iprsCount', 'vendorCount',
             'currentMonthMaintenancesDiperbaiki', 'currentMonthMaintenances', 'percentageChangeMaintenance',
-            'monthlyAdditionsMaintenance', 'barangByJenis', 'totalBarang'));
+            'monthlyAdditionsMaintenance', 'barangByJenis', 'totalBarang',
+            'totalNormal', 'totalMaintenanceAktif', 'totalRusak', 'totalPerluKalibrasi',
+            'latestMaintenances'
+        ));
     }
 }

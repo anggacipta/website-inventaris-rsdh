@@ -17,8 +17,9 @@ class PenggantianBarangController extends Controller
                 $query->where('kondisi_barang', 'like', 'Digantikan')
                     ->orWhere('kondisi_barang', 'like', 'digantikan');
             })
-            ->with('barang')
+            ->with(['barang.unitKerja', 'kondisiBarang', 'penggantianBarang'])
             ->get();
+
         return view('dashboard.admin.penggantian_barang.index', compact('maintenances'));
     }
 
@@ -27,8 +28,31 @@ class PenggantianBarangController extends Controller
         $kondisiBarang = KondisiBarang::where('kondisi_barang', 'like', 'Digantikan')
             ->orWhere('kondisi_barang', 'like', 'digantikan')
             ->firstOrFail();
-        $maintenance = Maintenance::query()->find($id);
-        $barangs = Barang::query()->select('id', 'nama_barang', 'kode_barang')->get();
+
+        $maintenance = Maintenance::with(['barang.unitKerja', 'barang.unitKerjaTurunan'])->findOrFail($id);
+
+        // Hanya ambil barang pengganti yang kondisinya BUKAN Rusak, BUKAN Maintenance, BUKAN Digantikan,
+        // serta BUKAN barang yang sedang digantikan itu sendiri.
+        $barangs = Barang::query()
+            ->where('id', '!=', $maintenance->barang_id)
+            ->where(function ($query) use ($maintenance) {
+                $query->whereHas('kondisiBarang', function ($q) {
+                    $q->whereNotIn('kondisi_barang', [
+                        'Rusak', 'rusak',
+                        'Maintenance', 'maintenance',
+                        'Maintenance Lanjutan', 'maintenance lanjutan',
+                        'Digantikan', 'digantikan',
+                    ]);
+                });
+                // Jika sebelumnya sudah pernah dipilih barang pengganti, tetap sertakan agar terseleksi
+                if ($maintenance->penggantian_barang_id) {
+                    $query->orWhere('id', $maintenance->penggantian_barang_id);
+                }
+            })
+            ->with(['kondisiBarang', 'unitKerja'])
+            ->orderBy('nama_barang')
+            ->get();
+
         return view('dashboard.admin.penggantian_barang.edit', compact('maintenance', 'kondisiBarang', 'barangs'));
     }
 
@@ -36,29 +60,26 @@ class PenggantianBarangController extends Controller
     {
         $validatedData = $request->validate([
             'alasan_diganti' => 'required',
-            'penggantian_barang_id' => 'required',
-            'kondisi_barang_id' => 'required',
-            'barang_id' => 'required',
+            'penggantian_barang_id' => 'required|exists:barangs,id',
+            'kondisi_barang_id' => 'required|exists:kondisi_barangs,id',
+            'barang_id' => 'required|exists:barangs,id',
         ]);
 
-        $maintenance = Maintenance::find($id);
-        if ($maintenance) {
-            $maintenance->update([
-                'alasan_diganti' => $validatedData['alasan_diganti'],
-                'penggantian_barang_id' => $validatedData['penggantian_barang_id'],
+        $maintenance = Maintenance::findOrFail($id);
+
+        $maintenance->update([
+            'alasan_diganti' => $validatedData['alasan_diganti'],
+            'penggantian_barang_id' => $validatedData['penggantian_barang_id'],
+            'kondisi_barang_id' => $validatedData['kondisi_barang_id'],
+        ]);
+
+        $barang = Barang::find($request->barang_id);
+        if ($barang) {
+            $barang->update([
                 'kondisi_barang_id' => $validatedData['kondisi_barang_id'],
             ]);
-
-            $barang = Barang::find($request->barang_id);
-            if ($barang) {
-                $barang->update([
-                    'kondisi_barang_id' => $validatedData['kondisi_barang_id'],
-                ]);
-            }
-
-            return redirect()->route('penggantian.barang.index')->with('success', 'Barang berhasil digantikan');
         }
 
-        return redirect()->route('penggantian.barang.index')->with('error', 'Maintenance not found');
+        return redirect()->route('penggantian.barang.index')->with('success', 'Barang berhasil digantikan');
     }
 }

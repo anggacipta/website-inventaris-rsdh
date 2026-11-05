@@ -1,137 +1,210 @@
 @extends('dashboard.admin.layouts.main')
+
 @section('content')
     <!--  Header Start -->
     @include('dashboard.admin.layouts.navbar')
     <!--  Header End -->
+
     <div class="container-fluid">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="card-title mb-4">Data Barang Dihapus</h4>
-            </div>
-            <div class="table-responsive">
-                <table id="" class="table table-bordered table-striped">
-                    <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Gambar Barang</th>
-                        <th>Nama Barang</th>
-                        <th>Kode Barang</th>
-                        <th>Distributor</th>
-                        <th>No AKL/AKD</th>
-                        <th>Tahun Pengadaan</th>
-                        <th>Harga</th>
-                        <th>Sumber Pengadaan</th>
-                        <th>Unit Kerja</th>
-                        <th>Jenis Barang</th>
-                        <th>Merk Barang</th>
-                        <th>Kondisi Barang</th>
-                        <th>Keterangan</th>
-                        <th>Aksi</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @foreach ($barangs as $barang)
+        <div class="card">
+            <div class="card-body">
+                <!-- Page Header -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <h4 class="card-title fw-semibold mb-1 text-danger">Data Barang Dihapus (Sampah)</h4>
+                        <p class="text-muted mb-0 small">Daftar inventaris barang yang telah dihapus sementara. Anda dapat memulihkan atau menghapus data secara permanen.</p>
+                    </div>
+                    <div>
+                        <a href="{{ route('barang.index') }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+                            <i class="ti ti-arrow-left fs-4"></i> Kembali ke Inventaris
+                        </a>
+                    </div>
+                </div>
+
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="ti ti-check me-2"></i> {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="ti ti-alert-circle me-2"></i> {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                <!-- Table Section -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle text-nowrap mb-3">
+                        <thead class="table-light">
                         <tr>
-                            <th scope="row">{{ $loop->iteration }}</th>
-                            @if($barang->photo == 'no_image.png')
-                                <td><img src="{{asset('images/no_image/no_image.png')}}" width="100" height="100" alt=""></td>
-                            @else
-                                <td><img src="{{asset('images/' . $barang->photo)}}" width="100" height="100" alt=""></td>
-                            @endif
-                            <td>{{ $barang->nama_barang }}</td>
-                            <td>{{ $barang->kode_barang }}</td>
-                            <td>{{ $barang->distributor }}</td>
-                            <td>{{ $barang->no_akl_akd }}</td>
-                            <td>{{ $barang->tahun_pengadaan }}</td>
-                            <td>{{ 'Rp' . number_format($barang->harga, 2, ',', '.') }}</td>
-                            <td>{{ $barang->sumberPengadaan->sumber_pengadaan }}</td>
-                            <td>{{ $barang->unitKerja->unit_kerja }}</td>
-                            <td>{{ $barang->jenisBarang->jenis_barang }}</td>
-                            <td>{{ $barang->merkBarang->merk_barang }}</td>
-                            <td>{{ $barang->kondisiBarang->kondisi_barang }}</td>
-                            <td>{{ $barang->keterangan }}</td>
-                            <td class="">
-                                <form action="{{ route('barang.restore', $barang->id) }}" method="post" class="d-inline restore-form">
-                                    @csrf
-                                    @method('patch')
-                                    <button type="submit" class="btn btn-success mb-2">Pulihkan data ini</button>
-                                </form>
-                                <form action="{{ route('barang.forceDelete', $barang->id) }}" method="post" class="d-inline force-delete-form">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-danger">Hapus data permanen</button>
-                                </form>
-                            </td>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th class="text-center" style="width: 70px;">Foto</th>
+                            <th>Nama Barang</th>
+                            <th>Kode Barang</th>
+                            <th>Unit Kerja & Lokasi</th>
+                            <th>Merk / Jenis</th>
+                            <th>Pengadaan</th>
+                            <th>Harga</th>
+                            <th class="text-center">Kondisi Terakhir</th>
+                            <th>Keterangan</th>
+                            <th class="text-center" style="width: 180px;">Aksi</th>
                         </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-                <div class="d-flex justify-content-center">
-                    {{ $barangs->links('pagination::bootstrap-4') }}
+                        </thead>
+                        <tbody>
+                        @forelse ($barangs as $barang)
+                            <tr>
+                                <td class="text-center">{{ ($barangs->currentPage() - 1) * $barangs->perPage() + $loop->iteration }}</td>
+                                <td class="text-center">
+                                    @if($barang->photo == 'no_image.png' || empty($barang->photo))
+                                        <img src="{{ asset('images/no_image/no_image.png') }}" class="rounded border object-fit-cover" width="55" height="55" alt="No image">
+                                    @else
+                                        <img src="{{ asset('images/' . $barang->photo) }}" class="rounded border object-fit-cover shadow-sm" width="55" height="55" alt="{{ $barang->nama_barang }}">
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="fw-semibold text-dark">{{ $barang->nama_barang }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-secondary border">{{ $barang->kode_barang }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ $barang->unitKerja->unit_kerja ?? '-' }}</div>
+                                    @if($barang->unitKerjaTurunan)
+                                        <span class="badge bg-light text-dark border">
+                                            <i class="ti ti-corner-down-right"></i> {{ $barang->unitKerjaTurunan->nama_turunan }}
+                                        </span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div><strong>Merk:</strong> {{ $barang->merkBarang->merk_barang ?? '-' }}</div>
+                                    <div class="text-muted small"><strong>Jenis:</strong> {{ $barang->jenisBarang->jenis_barang ?? '-' }}</div>
+                                </td>
+                                <td class="small">
+                                    <div><strong>Tgl:</strong> {{ $barang->tahun_pengadaan ? \Carbon\Carbon::parse($barang->tahun_pengadaan)->format('d/m/Y') : '-' }}</div>
+                                    <div class="text-muted"><strong>Distributor:</strong> {{ $barang->distributors->nama_distributor ?? ($barang->distributor ?: '-') }}</div>
+                                </td>
+                                <td class="fw-semibold text-dark">
+                                    Rp {{ number_format($barang->harga, 0, ',', '.') }}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary">{{ $barang->kondisiBarang->kondisi_barang ?? '-' }}</span>
+                                </td>
+                                <td class="small text-truncate" style="max-width: 160px;" title="{{ $barang->keterangan }}">
+                                    {{ $barang->keterangan ?: '-' }}
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                        <form action="{{ route('barang.restore', $barang->id) }}" method="post" class="d-inline restore-form">
+                                            @csrf
+                                            @method('patch')
+                                            <button type="submit" class="btn btn-success btn-sm d-flex align-items-center gap-1" title="Pulihkan Data">
+                                                <i class="ti ti-rotate-clockwise"></i> Pulihkan
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('barang.forceDelete', $barang->id) }}" method="post" class="d-inline force-delete-form">
+                                            @csrf
+                                            @method('delete')
+                                            <button type="submit" class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1" title="Hapus Permanen">
+                                                <i class="ti ti-trash"></i> Hapus Permanen
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    <i class="ti ti-inbox fs-8 d-block mb-2"></i>
+                                    Tidak ada data barang yang terhapus.
+                                </td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
-                <div class="mt-4" style="max-width: 600px;">
-                    <form action="{{ route('barang.dihapus.pdf') }}" method="GET" class="d-inline" id="export-form">
-                        <div class="row">
-                            <div class="col-3">
-                                <select name="format_export" class="form-select me-2 js-example-basic-single">
-                                    <option value="pdf">PDF</option>
-                                    <option value="excel">Excel</option>
-                                </select>
-                            </div>
-                            <div class="col-3">
-                                <select name="jenis_barang" class="form-control js-example-basic-single">
-                                    <option value="">Pilih Jenis Barang</option>
-                                    @foreach($jenisBarangs as $jenisBarang)
-                                        <option value="{{ $jenisBarang->jenis_barang }}">{{ $jenisBarang->jenis_barang }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-3">
-                                <select name="unit_kerja" class="form-select me-2 js-example-basic-single">
-                                    <option value="">Pilih Unit Kerja</option>
-                                    @foreach($unitKerjas as $unitKerja)
-                                        <option value="{{ $unitKerja->unit_kerja }}">{{ $unitKerja->unit_kerja }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-3">
-                                <select name="tahun" class="form-select js-example-basic-single">
-                                    <option value="" class="">Pilih Tahun</option>
-                                    @for($i = now()->year; $i >= now()->year - 10; $i--)
-                                        <option value="{{ $i }}" {{ request('tahun') == $i ? 'selected' : '' }}>{{ $i }}</option>
-                                    @endfor
-                                </select>
-                            </div>
-                            <div class="col-3 mt-2">
-                                <button type="submit" class="btn btn-primary" id="export-btn">
-                                    Export
-                                    <span id="spinner" class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
-                                </button>
-                            </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                    <div class="small text-muted">
+                        Menampilkan {{ $barangs->firstItem() ?? 0 }} sampai {{ $barangs->lastItem() ?? 0 }} dari {{ $barangs->total() }} barang terhapus
+                    </div>
+                    <div>
+                        {{ $barangs->links('pagination::bootstrap-5') }}
+                    </div>
+                </div>
+
+                <!-- Export Section for IPRS / Server -->
+                @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
+                    <div class="card border mt-4">
+                        <div class="card-header bg-light py-2">
+                            <span class="fw-semibold small"><i class="ti ti-download me-1"></i> Ekspor Laporan Data Barang Dihapus</span>
                         </div>
-                    </form>
-                </div>
-            @endif
+                        <div class="card-body py-3">
+                            <form action="{{ route('barang.dihapus.pdf') }}" method="GET" id="export-form">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-2 col-sm-6">
+                                        <select name="format_export" class="form-select form-select-sm">
+                                            <option value="pdf">Format PDF</option>
+                                            <option value="excel">Format Excel</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6">
+                                        <select name="jenis_barang" class="form-select form-select-sm js-example-basic-single">
+                                            <option value="">Semua Jenis Barang</option>
+                                            @foreach($jenisBarangs as $jenisBarang)
+                                                <option value="{{ $jenisBarang->jenis_barang }}">{{ $jenisBarang->jenis_barang }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6">
+                                        <select name="unit_kerja" class="form-select form-select-sm js-example-basic-single">
+                                            <option value="">Semua Unit Kerja</option>
+                                            @foreach($unitKerjas as $unitKerja)
+                                                <option value="{{ $unitKerja->unit_kerja }}">{{ $unitKerja->unit_kerja }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6">
+                                        <select name="tahun" class="form-select form-select-sm js-example-basic-single">
+                                            <option value="">Semua Tahun</option>
+                                            @for($i = now()->year; $i >= now()->year - 10; $i--)
+                                                <option value="{{ $i }}">{{ $i }}</option>
+                                            @endfor
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-12">
+                                        <button type="submit" class="btn btn-outline-success btn-sm w-100" id="export-btn">
+                                            <i class="ti ti-file-export me-1"></i> Download Laporan
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                @endif
+            </div>
+            @include('dashboard.admin.layouts.footer')
         </div>
-        @include('dashboard.admin.layouts.footer')
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const deleteForms = document.querySelectorAll('.restore-form');
-            deleteForms.forEach(form => {
+            // SweetAlert Restore
+            const restoreForms = document.querySelectorAll('.restore-form');
+            restoreForms.forEach(form => {
                 form.addEventListener('submit', function (event) {
                     event.preventDefault();
                     Swal.fire({
-                        title: 'Apakah kamu yakin?',
-                        text: "Data ini sudah dihapus, kamu ingin mengembalikan data ini?",
-                        icon: 'warning',
+                        title: 'Pulihkan Barang?',
+                        text: "Data barang akan dikembalikan ke daftar inventaris aktif.",
+                        icon: 'question',
                         showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Ya, pulihkan!'
+                        confirmButtonColor: '#198754',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Ya, Pulihkan!',
+                        cancelButtonText: 'Batal'
                     }).then((result) => {
                         if (result.isConfirmed) {
                             form.submit();
@@ -139,23 +212,21 @@
                     });
                 });
             });
-        });
-    </script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const deleteForms = document.querySelectorAll('.force-delete-form');
-            deleteForms.forEach(form => {
+            // SweetAlert Force Delete
+            const forceDeleteForms = document.querySelectorAll('.force-delete-form');
+            forceDeleteForms.forEach(form => {
                 form.addEventListener('submit', function (event) {
                     event.preventDefault();
                     Swal.fire({
-                        title: 'Apakah kamu yakin?',
-                        text: "Data ini akan benar benar dihapus, kamu tidak akan bisa mengembalikan data ini lagi!",
+                        title: 'Hapus Permanen?',
+                        text: "PERINGATAN: Data ini akan dihapus secara permanen dan tidak dapat dipulihkan kembali!",
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Ya, hapus!'
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Ya, Hapus Permanen!',
+                        cancelButtonText: 'Batal'
                     }).then((result) => {
                         if (result.isConfirmed) {
                             form.submit();
@@ -163,13 +234,6 @@
                     });
                 });
             });
-        });
-    </script>
-
-    <script>
-        $('#bs-example-modal-md').on('show.bs.modal', function(event) {
-            const id = $(event.relatedTarget).data('id');
-            $(this).find('#barangId').val(id);
         });
     </script>
 @endsection

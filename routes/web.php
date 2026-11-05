@@ -71,8 +71,7 @@ Route::middleware(['auth'])->group(function () {
     // Route Maintenance
     Route::group(['middleware' => ['permission:maintenance']], function () {
         Route::get('maintenance', [\App\Http\Controllers\Admin\MaintenanceController::class, 'index'])->name('maintenance.index');
-        Route::get('maintenance/create', [\App\Http\Controllers\Admin\MaintenanceController::class, 'create'])->name('maintenance.create');
-        Route::get('maintenance/create/{id}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'create'])->name('maintenance.create');
+        Route::get('maintenance/create/{id?}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'create'])->name('maintenance.create');
         Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceController::class, 'store'])->name('maintenance.store');
     });
     Route::group(['middleware' => ['permission:maintenance.lanjut']], function () {

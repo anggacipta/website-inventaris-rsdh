@@ -1,140 +1,233 @@
 @extends('dashboard.admin.layouts.main')
+
 @section('content')
     <!--  Header Start -->
     @include('dashboard.admin.layouts.navbar')
     <!--  Header End -->
+
     <div class="container-fluid">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="card-title mb-4">Data Barang Kalibrasi</h4>
-            </div>
-            <div class="table-responsive">
-                <form action="{{ route('kalibrasi.barang.index') }}" method="GET">
-                    <div class="row mb-3">
-                        <div class="col-12 mb-2">
-                            <input type="text" name="search" placeholder="Cari nama, distributor atau kode barang" value="{{ request('search') }}" class="form-control">
-                        </div>
-                        @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
-                            <div class="col-md-12 mb-2">
-                                <select name="unit_kerja" class="form-select js-example-basic-single">
-                                    <option value="">Pilih Unit Kerja</option>
-                                    @foreach($unitKerjas as $unitKerja)
-                                        <option value="{{ $unitKerja->unit_kerja }}" {{ request('unit_kerja') == $unitKerja->unit_kerja ? 'selected' : '' }}>{{ $unitKerja->unit_kerja }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12 mb-2">
-                                <select name="jenis_barang" class="form-select js-example-basic-single">
-                                    <option value="">Pilih Jenis Barang</option>
-                                    @foreach($jenisBarangs as $jenisBarang)
-                                        <option value="{{ $jenisBarang->jenis_barang }}" {{ request('jenis_barang') == $jenisBarang->jenis_barang ? 'selected' : '' }}>{{ $jenisBarang->jenis_barang }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endif
-                        <div class="col-12 mb-2">
-                            <select name="bulan" class="form-select">
-                                <option value="">Pilih Bulan</option>
-                                @for($i = 1; $i <= 12; $i++)
-                                    <option value="{{ $i }}" {{ request('bulan') == $i ? 'selected' : '' }}>{{ DateTime::createFromFormat('!m', $i)->format('F') }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="col-12 mb-2">
-                            <select name="tahun" class="form-select">
-                                <option value="">Pilih Tahun</option>
-                                @for($i = now()->year; $i <= now()->year + 5; $i++)
-                                    <option value="{{ $i }}" {{ request('tahun') == $i ? 'selected' : '' }}>{{ $i }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="col-12">
-                            <button type="submit" class="btn btn-primary w-100">Filter</button>
-                        </div>
+        <div class="card">
+            <div class="card-body">
+                <!-- Page Header -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <h4 class="card-title fw-semibold mb-1">Jadwal & Data Kalibrasi Alat</h4>
+                        <p class="text-muted mb-0 small">Monitoring masa berlaku sertifikat dan jadwal kalibrasi alat kesehatan / inventaris rumah sakit.</p>
                     </div>
-                </form>
-                <table id="" class="table table-bordered table-striped">
-                    <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Gambar Barang</th>
-                        <th>Nama Barang</th>
-                        <th>Kode Barang</th>
-                        <th>No Seri</th>
-                        <th>Distributor</th>
-                        <th>Tahun Pengadaan</th>
-                        <th>Unit Kerja</th>
-                        <th>Jenis Barang</th>
-                        <th>Merk Barang</th>
-                        <th>Tanggal Kalibrasi Selanjutnya</th>
-                        <th>No. Sertifikat Kalibrasi</th>
-                        <th>Aksi</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @foreach ($barangs as $barang)
-                        <tr>
-                            <th scope="row">{{ $loop->iteration }}</th>
-                            <td>
-                                @if($barang->photo == 'no_image.png' || $barang->photo == '')
-                                    <img src="{{ asset('images/no_image/no_image.png') }}" width="100" height="100" alt="">
-                                @else
-                                    <img src="{{ asset('images/' . $barang->photo) }}" width="100" height="100" alt="">
+                    <div>
+                        <a href="{{ route('log.kalibrasi.barang') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                            <i class="ti ti-history fs-4"></i> Riwayat Log Kalibrasi
+                        </a>
+                    </div>
+                </div>
+
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="ti ti-check me-2"></i> {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="ti ti-alert-circle me-2"></i> {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                <!-- Filter Card -->
+                <div class="card bg-light-subtle border mb-4">
+                    <div class="card-body py-3">
+                        <form action="{{ route('kalibrasi.barang.index') }}" method="GET">
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Pencarian</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="ti ti-search"></i></span>
+                                        <input type="text" name="search" placeholder="Cari nama, distributor, kode barang..." value="{{ request('search') }}" class="form-control">
+                                    </div>
+                                </div>
+
+                                @if(auth()->user()->role->name == 'iprs' || auth()->user()->role->name == 'server')
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold text-muted mb-1">Unit Kerja</label>
+                                        <select name="unit_kerja" class="form-select js-example-basic-single">
+                                            <option value="">Semua Unit Kerja</option>
+                                            @foreach($unitKerjas as $unitKerja)
+                                                <option value="{{ $unitKerja->unit_kerja }}" {{ request('unit_kerja') == $unitKerja->unit_kerja ? 'selected' : '' }}>
+                                                    {{ $unitKerja->unit_kerja }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold text-muted mb-1">Jenis Barang</label>
+                                        <select name="jenis_barang" class="form-select js-example-basic-single">
+                                            <option value="">Semua Jenis Barang</option>
+                                            @foreach($jenisBarangs as $jenisBarang)
+                                                <option value="{{ $jenisBarang->jenis_barang }}" {{ request('jenis_barang') == $jenisBarang->jenis_barang ? 'selected' : '' }}>
+                                                    {{ $jenisBarang->jenis_barang }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
                                 @endif
-                            </td>
-                            <td>{{ $barang->nama_barang }}</td>
-                            <td>{{ $barang->kode_barang }}</td>
-                            <td>{{ $barang->no_seri }}</td>
-                            <td>{{ $barang->distributors->nama_distributor ?? 'Tidak ada distributor resmi' }}</td>
-                            <td>{{ $barang->tahun }}</td>
-                            <td>{{ $barang->unitKerja->unit_kerja }}</td>
-                            <td>{{ $barang->jenisBarang->jenis_barang }}</td>
-                            <td>{{ $barang->merkBarang->merk_barang }}</td>
-                            <td>{{ $barang->formatted_tanggal_kalibrasi ?? 'Tidak ada tanggal Kalibrasi' }}</td>
-                            <td>{{ $barang->no_sertifikat }}</td>
-                            <td>
-                                <a href="{{ route('kalibrasi.barang.edit', $barang->id) }}" class="btn btn-primary mb-2">Sudah Kalibrasi</a>
-                            </td>
+
+                                @php
+                                    $namaBulan = [
+                                        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                                        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                                        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+                                    ];
+                                @endphp
+
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Bulan Kalibrasi</label>
+                                    <select name="bulan" class="form-select">
+                                        <option value="">Semua Bulan</option>
+                                        @foreach($namaBulan as $num => $nama)
+                                            <option value="{{ $num }}" {{ request('bulan') == $num ? 'selected' : '' }}>{{ $nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Tahun Kalibrasi</label>
+                                    <select name="tahun" class="form-select">
+                                        <option value="">Semua Tahun</option>
+                                        @for($i = now()->year - 2; $i <= now()->year + 5; $i++)
+                                            <option value="{{ $i }}" {{ request('tahun') == $i ? 'selected' : '' }}>{{ $i }}</option>
+                                        @endfor
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6 d-flex align-items-end gap-2">
+                                    <button type="submit" class="btn btn-primary d-flex align-items-center gap-1">
+                                        <i class="ti ti-filter"></i> Terapkan Filter
+                                    </button>
+                                    @if(request()->hasAny(['search', 'unit_kerja', 'jenis_barang', 'bulan', 'tahun']))
+                                        <a href="{{ route('kalibrasi.barang.index') }}" class="btn btn-outline-secondary d-flex align-items-center gap-1">
+                                            <i class="ti ti-refresh"></i> Reset Filter
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Table Section -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle text-nowrap mb-3">
+                        <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th class="text-center" style="width: 70px;">Foto</th>
+                            <th>Nama Barang</th>
+                            <th>Kode Barang</th>
+                            <th>Unit Kerja & Lokasi</th>
+                            <th>Merk / Jenis</th>
+                            <th>No Seri</th>
+                            <th>No. Sertifikat Terakhir</th>
+                            <th>Jadwal Kalibrasi</th>
+                            <th class="text-center">Status Kalibrasi</th>
+                            <th class="text-center" style="width: 140px;">Aksi</th>
                         </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-                <div class="d-flex justify-content-center">
-                    {{ $barangs->links('pagination::bootstrap-4') }}
+                        </thead>
+                        <tbody>
+                        @forelse ($barangs as $barang)
+                            @php
+                                $kalibrasiDate = $barang->tanggal_kalibrasi ? \Carbon\Carbon::parse($barang->tanggal_kalibrasi) : null;
+                                $isExpired = $kalibrasiDate && $kalibrasiDate->isPast();
+                                $isNear = $kalibrasiDate && !$isExpired && $kalibrasiDate->diffInDays(now()) <= 30;
+                            @endphp
+                            <tr>
+                                <td class="text-center">{{ ($barangs->currentPage() - 1) * $barangs->perPage() + $loop->iteration }}</td>
+                                <td class="text-center">
+                                    @if($barang->photo == 'no_image.png' || empty($barang->photo))
+                                        <img src="{{ asset('images/no_image/no_image.png') }}" class="rounded border object-fit-cover" width="55" height="55" alt="No image">
+                                    @else
+                                        <a href="{{ asset('images/' . $barang->photo) }}" target="_blank">
+                                            <img src="{{ asset('images/' . $barang->photo) }}" class="rounded border object-fit-cover shadow-sm" width="55" height="55" alt="{{ $barang->nama_barang }}">
+                                        </a>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ $barang->nama_barang }}</div>
+                                    <small class="text-muted">{{ $barang->distributors->nama_distributor ?? ($barang->distributor ?: '-') }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $barang->kode_barang }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ $barang->unitKerja->unit_kerja ?? '-' }}</div>
+                                    @if($barang->unitKerjaTurunan)
+                                        <span class="badge bg-light text-dark border">
+                                            <i class="ti ti-corner-down-right"></i> {{ $barang->unitKerjaTurunan->nama_turunan }}
+                                        </span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div><strong>Merk:</strong> {{ $barang->merkBarang->merk_barang ?? '-' }}</div>
+                                    <div class="text-muted small"><strong>Jenis:</strong> {{ $barang->jenisBarang->jenis_barang ?? '-' }}</div>
+                                </td>
+                                <td class="small">
+                                    {{ $barang->no_seri ?: '-' }}
+                                </td>
+                                <td>
+                                    @if($barang->no_sertifikat)
+                                        <span class="badge bg-light text-dark border font-monospace">{{ $barang->no_sertifikat }}</span>
+                                    @else
+                                        <span class="text-muted small">Belum ada</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($kalibrasiDate)
+                                        <div class="fw-semibold">{{ $barang->formatted_tanggal_kalibrasi }}</div>
+                                        <small class="text-muted">({{ $kalibrasiDate->diffForHumans() }})</small>
+                                    @else
+                                        <span class="text-muted small">Belum dijadwalkan</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    @if(!$kalibrasiDate)
+                                        <span class="badge bg-secondary-subtle text-secondary border">Belum Ada Jadwal</span>
+                                    @elseif($isExpired)
+                                        <span class="badge bg-danger"><i class="ti ti-alert-triangle"></i> Lewat Jatuh Tempo</span>
+                                    @elseif($isNear)
+                                        <span class="badge bg-warning text-dark"><i class="ti ti-clock"></i> Segera Kalibrasi</span>
+                                    @else
+                                        <span class="badge bg-success"><i class="ti ti-check"></i> Masih Berlaku</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ route('kalibrasi.barang.edit', $barang->id) }}" class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center gap-1" title="Perbarui Sertifikat & Tanggal Kalibrasi">
+                                        <i class="ti ti-calendar-check"></i> Sudah Kalibrasi
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    <i class="ti ti-inbox fs-8 d-block mb-2"></i>
+                                    Tidak ada data barang yang sesuai dengan filter kalibrasi.
+                                </td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                    <div class="small text-muted">
+                        Menampilkan {{ $barangs->firstItem() ?? 0 }} sampai {{ $barangs->lastItem() ?? 0 }} dari {{ $barangs->total() }} barang
+                    </div>
+                    <div>
+                        {{ $barangs->links('pagination::bootstrap-5') }}
+                    </div>
                 </div>
             </div>
+            @include('dashboard.admin.layouts.footer')
         </div>
-        @include('dashboard.admin.layouts.footer')
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const deleteForms = document.querySelectorAll('.delete-form');
-            deleteForms.forEach(form => {
-                form.addEventListener('submit', function (event) {
-                    event.preventDefault();
-                    Swal.fire({
-                        title: 'Apakah kamu yakin?',
-                        text: "Kamu dapat mengembalikan data ini nantinya",
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Ya, hapus!'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            form.submit();
-                        }
-                    });
-                });
-            });
-        });
-    </script>
-
-    <script>
-        $('#bs-example-modal-md').on('show.bs.modal', function(event) {
-            const id = $(event.relatedTarget).data('id');
-            $(this).find('#barangId').val(id);
-        });
-    </script>
 @endsection

@@ -83,7 +83,7 @@ class BarangController extends Controller
     {
         $unitKerjas = UnitKerja::query()->where('unit_kerja', '!=', 'Default Kategori')->get();
         $jenisBarangs = JenisBarang::query()->where('jenis_barang', '!=', 'Default Kategori')->get();
-        $barangs = Barang::onlyTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja')->paginate(10);
+        $barangs = Barang::onlyTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'unitKerjaTurunan', 'distributors')->paginate(10);
         return view('dashboard.admin.barang.index_barang_dihapus', compact('barangs', 'unitKerjas', 'jenisBarangs'));
     }
 
@@ -144,6 +144,13 @@ class BarangController extends Controller
             $barangData['photo'] = 'no_image.png';
         }
 
+        // Sync legacy distributor string
+        if (!empty($barangData['distributor_id'])) {
+            $barangData['distributor'] = Distributor::find($barangData['distributor_id'])?->nama_distributor ?? '-';
+        } else {
+            $barangData['distributor'] = '-';
+        }
+
         // Create Barang instance
         Barang::create($barangData);
 
@@ -164,17 +171,20 @@ class BarangController extends Controller
 
     public function edit($id)
     {
-        $barang = Barang::find($id);
+        $barang = Barang::with(['unitKerja', 'unitKerjaTurunan'])->findOrFail($id);
         $unit_kerjas = UnitKerja::query()->where('unit_kerja', '!=', 'Default Kategori')->get();
         $unit_kerja_turunans = ($barang && $barang->unit_kerja_id)
             ? UnitKerjaTurunan::where('unit_kerja_id', $barang->unit_kerja_id)->get()
             : collect();
+        $distributors = Distributor::query()->where('nama_distributor', '!=', 'Default Kategori')->get();
         $merk_barangs = MerkBarang::query()->where('merk_barang', '!=', 'Default Kategori')->get();
         $jenis_barangs = JenisBarang::query()->where('jenis_barang', '!=', 'Default Kategori')->get();
         $kondisi_barangs = KondisiBarang::query()->where('kondisi_barang', '!=', 'Default Kategori')->get();
         $sumber_pengadaans = SumberPengadaan::query()->where('sumber_pengadaan', '!=', 'Default Kategori')->get();
-        return view('dashboard.admin.barang.edit', compact('barang', 'unit_kerjas', 'unit_kerja_turunans', 'merk_barangs',
-            'jenis_barangs', 'kondisi_barangs', 'sumber_pengadaans'));
+        return view('dashboard.admin.barang.edit', compact(
+            'barang', 'unit_kerjas', 'unit_kerja_turunans', 'distributors', 'merk_barangs',
+            'jenis_barangs', 'kondisi_barangs', 'sumber_pengadaans'
+        ));
     }
 
     public function update(Request $request, $id)
@@ -184,25 +194,34 @@ class BarangController extends Controller
             'kode_barang' => 'required',
             'unit_kerja_id' => 'required',
             'unit_kerja_turunan_id' => 'nullable|exists:unit_kerja_turunans,id',
+            'distributor_id' => 'nullable',
+            'no_akl_akd' => 'nullable',
             'jenis_barang_id' => 'required',
             'merk_barang_id' => 'required',
             'sumber_pengadaan_id' => 'required',
+            'kondisi_barang_id' => 'required',
             'tahun_pengadaan' => 'required|date_format:m/d/Y',
+            'tahun' => 'required',
             'harga' => 'required',
             'no_seri' => 'nullable',
             'keterangan' => 'nullable',
             'tanggal_kalibrasi' => 'nullable|date',
-            'photo' => 'image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
         ]);
 
-        $barang = Barang::find($id);
+        $barang = Barang::with(['unitKerja', 'unitKerjaTurunan'])->findOrFail($id);
 
         // Convert 'tahun_pengadaan' to 'YYYY-MM-DD' format
         $barangData['tahun_pengadaan'] = Carbon::createFromFormat('m/d/Y', $request->tahun_pengadaan)->format('Y-m-d');
 
+        // Sync legacy distributor string if distributor_id is set
+        if (!empty($barangData['distributor_id'])) {
+            $barangData['distributor'] = Distributor::find($barangData['distributor_id'])?->nama_distributor ?? '-';
+        }
+
         if ($request->hasFile('photo')) {
-            // Delete the old photo if it exists
-            if ($barang->photo) {
+            // Delete the old photo if it exists and not default
+            if ($barang->photo && $barang->photo !== 'no_image.png') {
                 $oldPhotoPath = public_path('images/' . $barang->photo);
                 if (file_exists($oldPhotoPath)) {
                     unlink($oldPhotoPath);
@@ -210,7 +229,7 @@ class BarangController extends Controller
             }
 
             // Save the new photo
-            $imageName = time().'.'.$request->photo->extension(); // Add timestamp to the filename
+            $imageName = time().'.'.$request->photo->extension();
             $request->photo->move(public_path('images'), $imageName);
             $barangData['photo'] = $imageName;
         }
@@ -294,7 +313,7 @@ class BarangController extends Controller
 
     public function printSticker($id)
     {
-        $barang = Barang::findOrFail($id);
+        $barang = Barang::with(['unitKerja', 'unitKerjaTurunan'])->findOrFail($id);
 //        $pdf = Pdf::loadView('dashboard.admin.barang.print_sticker', compact('barang'));
 //        return $pdf->stream('sticker.pdf');
         return view('dashboard.admin.barang.print_sticker', compact('barang'));
@@ -308,14 +327,14 @@ class BarangController extends Controller
         $query = Barang::query();
 
         if (in_array($unitKerjaId, [UnitKerja::where('unit_kerja', 'Logistik')->first()->id, UnitKerja::where('unit_kerja', 'IPSRS')->first()->id])) {
-            $query->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja')->orderBy('created_at', 'desc')->limit(200);
+            $query->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'unitKerjaTurunan')->orderBy('created_at', 'desc')->limit(200);
         } else {
             // Get Barang by unit kerja if the user is not from Logistik or IPSRS
             $query->where('unit_kerja_id', $unitKerjaId)
                 ->whereHas('kondisiBarang', function ($query) {
                     $query->where('kondisi_barang', '!=', 'Rusak');
                 })
-                ->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja')->orderBy('created_at', 'desc')->limit(200);
+                ->withoutTrashed()->with('jenisBarang', 'merkBarang', 'kondisiBarang', 'sumberPengadaan', 'unitKerja', 'unitKerjaTurunan')->orderBy('created_at', 'desc')->limit(200);
         }
 
         $barangs = $query->get();

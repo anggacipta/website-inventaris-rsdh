@@ -42,7 +42,7 @@ class MaintenanceController extends Controller
                     });
             })
             ->where('kondisi_barang_id', $maintenanceConditionId)
-            ->with('barang')
+            ->with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'kondisiBarang'])
             ->orderBy('updated_at')
             ->paginate(10);
 
@@ -56,7 +56,7 @@ class MaintenanceController extends Controller
                 $query->where('kondisi_barang', 'like', 'Maintenance Lanjutan')
                     ->orWhere('kondisi_barang', 'like', 'maintenance lanjutan');
             })
-            ->with('barang')
+            ->with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'kondisiBarang'])
             ->paginate(10);
         return view('dashboard.admin.maintenance.index_maintenance_lanjutan', compact('maintenances'));
     }
@@ -74,7 +74,7 @@ class MaintenanceController extends Controller
             ->when($request->tahun, function ($query) use ($request) {
                 $query->whereYear('created_at', $request->tahun);
             })
-            ->with('barang')
+            ->with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'kondisiBarang'])
             ->paginate(10)
             ->appends($request->except('page'));
         return view('dashboard.admin.maintenance.index_maintenance_diperbaiki', compact('maintenances'));
@@ -87,26 +87,34 @@ class MaintenanceController extends Controller
                 $query->where('kondisi_barang', 'like', 'Rusak')
                     ->orWhere('kondisi_barang', 'like', 'rusak');
             })
-            ->with(['barang', 'kondisiBarang'])
+            ->with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'kondisiBarang'])
             ->get();
         return view('dashboard.admin.maintenance.index_maintenance_rusak', compact('maintenances'));
     }
 
-    public function create($barangId)
+    public function create($barangId = null)
     {
-        try {
-            $kondisiBarang = KondisiBarang::where('kondisi_barang', 'like', 'Maintenance')
-                ->orWhere('kondisi_barang', 'like', 'maintenance')
-                ->firstOrFail();
+        // Support both route parameter and query string (?id=... / ?barang_id=...)
+        $barangId = $barangId ?? request('id') ?? request('barang_id');
 
-            $id = $kondisiBarang->id;
-
-            $barang = Barang::find($barangId);
-            return view('dashboard.admin.maintenance.create', compact('barang', 'kondisiBarang'));
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            // kondisi_barang 'Maintenance' atau 'maintenance' tidak ditemukan
-            // Anda bisa mengarahkan user ke halaman error atau memberikan pesan error
+        if (!$barangId) {
+            return redirect()->route('barang.index')->with('error', 'Silakan pilih barang yang ingin diajukan maintenance terlebih dahulu.');
         }
+
+        $barang = Barang::with(['unitKerja', 'unitKerjaTurunan', 'jenisBarang', 'merkBarang'])->find($barangId);
+        if (!$barang) {
+            return redirect()->route('barang.index')->with('error', 'Data barang tidak ditemukan.');
+        }
+
+        $kondisiBarang = KondisiBarang::where('kondisi_barang', 'like', 'Maintenance')
+            ->orWhere('kondisi_barang', 'like', 'maintenance')
+            ->first();
+
+        if (!$kondisiBarang) {
+            $kondisiBarang = KondisiBarang::firstOrCreate(['kondisi_barang' => 'Maintenance']);
+        }
+
+        return view('dashboard.admin.maintenance.create', compact('barang', 'kondisiBarang'));
     }
 
     public function store(Request $request)
@@ -155,7 +163,7 @@ class MaintenanceController extends Controller
 
             $vendors = Vendor::query()->where('nama_vendor', '!=', 'Default Kategori')->get();
 
-            $maintenance = Maintenance::find($maintenanceId);
+            $maintenance = Maintenance::with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'barang.jenisBarang', 'barang.merkBarang'])->findOrFail($maintenanceId);
             return view('dashboard.admin.maintenance.maintenance_lanjut', compact('maintenance', 'kondisiBarang', 'vendors'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             // kondisi_barang 'Maintenance Lanjutan' atau 'maintenance lanjutan' tidak ditemukan
@@ -217,7 +225,7 @@ class MaintenanceController extends Controller
 
             $id = $kondisiBarang->id;
 
-            $maintenance = Maintenance::find($maintenanceId);
+            $maintenance = Maintenance::with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'barang.jenisBarang', 'barang.merkBarang'])->findOrFail($maintenanceId);
             return view('dashboard.admin.maintenance.maintenance_rusak', compact('maintenance', 'kondisiBarang'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             // kondisi_barang 'Maintenance Lanjutan' atau 'maintenance lanjutan' tidak ditemukan
@@ -278,7 +286,7 @@ class MaintenanceController extends Controller
 
             $id = $kondisiBarang->id;
 
-            $maintenance = Maintenance::find($maintenanceId);
+            $maintenance = Maintenance::with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'barang.jenisBarang', 'barang.merkBarang'])->findOrFail($maintenanceId);
             return view('dashboard.admin.maintenance.maintenance_diperbaiki', compact('maintenance', 'kondisiBarang'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return redirect()->route('maintenance.index')->with('error', 'Maintenance or Kondisi Barang not found.');
@@ -294,7 +302,7 @@ class MaintenanceController extends Controller
 
             $id = $kondisiBarang->id;
 
-            $maintenance = Maintenance::find($maintenanceId);
+            $maintenance = Maintenance::with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'barang.jenisBarang', 'barang.merkBarang'])->findOrFail($maintenanceId);
             return view('dashboard.admin.maintenance.maintenance_diperbaiki_lanjutan', compact('maintenance', 'kondisiBarang'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return redirect()->route('maintenance.index')->with('error', 'Maintenance or Kondisi Barang not found.');
@@ -357,7 +365,7 @@ class MaintenanceController extends Controller
 
             $id = $kondisiBarang->id;
 
-            $maintenance = Maintenance::find($maintenanceId);
+            $maintenance = Maintenance::with(['barang.unitKerja', 'barang.unitKerjaTurunan', 'barang.jenisBarang', 'barang.merkBarang'])->findOrFail($maintenanceId);
             return view('dashboard.admin.maintenance.maintenance_rusak_lanjut', compact('maintenance', 'kondisiBarang'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             Log::error('Error in MaintenanceController@destroy: ', ['error' => $e->getMessage()]);

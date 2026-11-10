@@ -47,6 +47,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('barang', [\App\Http\Controllers\Admin\BarangController::class, 'index'])->name('barang.index');
         // Print for Barang Report
         Route::get('barang/pdf', [\App\Http\Controllers\Admin\ExportLaporanController::class, 'export'])->name('barang.pdf');
+
+        // Route Mutasi Barang & Cetak BAST
+        Route::get('mutasi-barang', [\App\Http\Controllers\Admin\MutasiBarangController::class, 'index'])->name('mutasi.index');
+        Route::get('mutasi-barang/create/{barangId?}', [\App\Http\Controllers\Admin\MutasiBarangController::class, 'create'])->name('mutasi.create');
+        Route::post('mutasi-barang', [\App\Http\Controllers\Admin\MutasiBarangController::class, 'store'])->name('mutasi.store');
+        Route::get('mutasi-barang/history/{barangId}', [\App\Http\Controllers\Admin\MutasiBarangController::class, 'history'])->name('mutasi.history');
+        Route::get('mutasi-barang/cetak-bast/{id}', [\App\Http\Controllers\Admin\MutasiBarangController::class, 'cetakBast'])->name('mutasi.bast');
     });
     Route::group(['middleware' => ['permission:update.barang']], function () {
         Route::get('barang/{id}/edit', [\App\Http\Controllers\Admin\BarangController::class, 'edit'])->name('barang.edit');

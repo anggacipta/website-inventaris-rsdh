@@ -203,6 +203,16 @@
                                             </a>
                                         @endcan
 
+                                        <!-- Mutasi Barang & Jejak Aset -->
+                                        @if($barang->kondisiBarang->kondisi_barang != 'Rusak' && $barang->kondisiBarang->kondisi_barang != 'Digantikan')
+                                            <a href="{{ route('mutasi.create', $barang->id) }}" class="btn btn-outline-secondary btn-sm p-1 px-2" title="Mutasi / Pindah Ruangan">
+                                                <i class="ti ti-arrows-left-right"></i>
+                                            </a>
+                                        @endif
+                                        <a href="{{ route('mutasi.history', $barang->id) }}" class="btn btn-outline-secondary btn-sm p-1 px-2" title="Jejak Riwayat Mutasi">
+                                            <i class="ti ti-history"></i>
+                                        </a>
+
                                         <!-- Hapus -->
                                         @can('delete.barang')
                                             <a href="{{ route('create.log.barang', $barang->id) }}" class="btn btn-outline-danger btn-sm p-1 px-2" title="Hapus Barang">

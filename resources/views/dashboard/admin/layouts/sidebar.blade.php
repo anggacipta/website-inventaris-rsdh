@@ -154,6 +154,16 @@
                         </a>
                     </li>
                 @endcan
+                @can('read.barang')
+                    <li class="sidebar-item">
+                        <a class="sidebar-link" href="{{ route('mutasi.index') }}" aria-expanded="false">
+                        <span>
+                            <i class="ti ti-arrows-left-right"></i>
+                        </span>
+                            <span class="hide-menu">Mutasi Barang</span>
+                        </a>
+                    </li>
+                @endcan
 
                 @can('maintenance')
                 <li class="nav-small-cap">

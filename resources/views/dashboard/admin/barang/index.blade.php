@@ -127,6 +127,14 @@
                                 </td>
                                 <td>
                                     <span class="fw-semibold text-dark">{{ $barang->nama_barang }}</span>
+                                    @if($barang->tanggal_kalibrasi)
+                                        @php $statusKalibrasi = $barang->status_kalibrasi; @endphp
+                                        <div class="mt-1">
+                                            <span class="badge {{ $statusKalibrasi['badge'] }}" style="font-size: 0.7rem;" title="Jatuh Tempo: {{ $barang->tgl_expired_kalibrasi?->format('d/m/Y') ?? '-' }}">
+                                                <i class="ti ti-certificate"></i> {{ $statusKalibrasi['label'] }}
+                                            </span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $barang->kode_barang }}</span>
@@ -149,7 +157,13 @@
                                 </td>
                                 <td class="small">
                                     <div><strong>Tgl:</strong> {{ $barang->tahun_pengadaan ? \Carbon\Carbon::parse($barang->tahun_pengadaan)->format('d/m/Y') : '-' }}</div>
-                                    <div class="text-muted"><strong>Sumber:</strong> {{ $barang->sumberPengadaan->sumber_pengadaan ?? '-' }}</div>
+                                    <div class="text-muted"><strong>Masa Pakai:</strong> {{ $barang->umur_ekonomis ?? 5 }} Thn</div>
+                                    @php $statusUmur = $barang->status_umur_pakai; @endphp
+                                    <div class="mt-1">
+                                        <span class="badge {{ $statusUmur['badge'] }}" style="font-size: 0.7rem;" title="Habis Masa Pakai: {{ $barang->tgl_habis_pakai?->format('d/m/Y') ?? '-' }}">
+                                            <i class="ti ti-hourglass"></i> {{ $statusUmur['label'] }}
+                                        </span>
+                                    </div>
                                 </td>
                                 <td class="fw-semibold text-dark">
                                     Rp {{ number_format($barang->harga, 0, ',', '.') }}

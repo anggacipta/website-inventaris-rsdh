@@ -84,9 +84,46 @@ class DashboardController extends Controller
             $q->where('kondisi_barang', 'Rusak');
         })->count();
 
-        $totalPerluKalibrasi = Barang::whereNotNull('tanggal_kalibrasi')
-            ->whereDate('tanggal_kalibrasi', '<=', now()->addDays(30))
+        // Kalibrasi Alerts
+        $totalKalibrasiExpired = Barang::whereNotNull('tanggal_kalibrasi')
+            ->where(function ($q) {
+                $q->whereDate('tgl_expired_kalibrasi', '<', now())
+                  ->orWhere(function ($sub) {
+                      $sub->whereNull('tgl_expired_kalibrasi')
+                          ->whereRaw('DATE_ADD(tanggal_kalibrasi, INTERVAL 1 YEAR) < ?', [now()->toDateString()]);
+                  });
+            })->count();
+
+        $totalKalibrasiSegera = Barang::whereNotNull('tanggal_kalibrasi')
+            ->where(function ($q) {
+                $q->whereDate('tgl_expired_kalibrasi', '>=', now())
+                  ->whereDate('tgl_expired_kalibrasi', '<=', now()->addDays(30))
+                  ->orWhere(function ($sub) {
+                      $sub->whereNull('tgl_expired_kalibrasi')
+                          ->whereRaw('DATE_ADD(tanggal_kalibrasi, INTERVAL 1 YEAR) BETWEEN ? AND ?', [now()->toDateString(), now()->addDays(30)->toDateString()]);
+                  });
+            })->count();
+
+        $totalPerluKalibrasi = $totalKalibrasiExpired + $totalKalibrasiSegera;
+
+        // Umur Pakai Alerts
+        $totalUmurPakaiHabis = Barang::umurPakaiHabis()->count();
+        $totalUmurPakaiSegera = Barang::whereNotNull('tahun_pengadaan')
+            ->whereRaw('DATE_ADD(tahun_pengadaan, INTERVAL COALESCE(umur_ekonomis, 5) YEAR) BETWEEN ? AND ?', [now()->toDateString(), now()->addDays(180)->toDateString()])
             ->count();
+
+        // List Barang Perlu Perhatian Mendesak
+        $urgentKalibrasiBarangs = Barang::with(['unitKerja', 'jenisBarang'])
+            ->whereNotNull('tanggal_kalibrasi')
+            ->where(function ($q) {
+                $q->whereDate('tgl_expired_kalibrasi', '<=', now()->addDays(30))
+                  ->orWhere(function ($sub) {
+                      $sub->whereNull('tgl_expired_kalibrasi')
+                          ->whereRaw('DATE_ADD(tanggal_kalibrasi, INTERVAL 1 YEAR) <= ?', [now()->addDays(30)->toDateString()]);
+                  });
+            })
+            ->take(5)
+            ->get();
 
         $latestMaintenances = Maintenance::with(['barang.unitKerja', 'kondisiBarang'])
             ->orderBy('created_at', 'desc')
@@ -99,7 +136,8 @@ class DashboardController extends Controller
             'currentMonthMaintenancesDiperbaiki', 'currentMonthMaintenances', 'percentageChangeMaintenance',
             'monthlyAdditionsMaintenance', 'barangByJenis', 'totalBarang',
             'totalNormal', 'totalMaintenanceAktif', 'totalRusak', 'totalPerluKalibrasi',
-            'latestMaintenances'
+            'totalKalibrasiExpired', 'totalKalibrasiSegera', 'totalUmurPakaiHabis', 'totalUmurPakaiSegera',
+            'urgentKalibrasiBarangs', 'latestMaintenances'
         ));
     }
 }

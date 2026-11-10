@@ -200,7 +200,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-6 mb-3">
+                                <div class="col-md-3 mb-3">
                                     <label for="kondisi_barang" class="form-label fw-semibold">Kondisi Barang <span class="text-danger">*</span></label>
                                     <select class="form-select js-example-basic-single" name="kondisi_barang_id" id="kondisi_barang" required>
                                         <option value="">-- Pilih Kondisi Barang --</option>
@@ -212,10 +212,25 @@
                                     </select>
                                 </div>
 
-                                <div class="col-md-6 mb-3">
-                                    <label for="tanggal_kalibrasi" class="form-label fw-semibold">Tanggal Kalibrasi <small class="text-muted">(Khusus Alkes)</small></label>
+                                <div class="col-md-3 mb-3">
+                                    <label for="umur_ekonomis" class="form-label fw-semibold">Umur Ekonomis (Tahun) <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="umur_ekonomis" id="umur_ekonomis"
+                                           value="{{ old('umur_ekonomis', $barang->umur_ekonomis ?? 5) }}" min="1" max="50" required>
+                                    <small class="text-muted">Masa pakai aset (tahun).</small>
+                                </div>
+
+                                <div class="col-md-3 mb-3">
+                                    <label for="tanggal_kalibrasi" class="form-label fw-semibold">Tanggal Kalibrasi <small class="text-muted">(Alkes)</small></label>
                                     <input type="date" class="form-control" name="tanggal_kalibrasi" id="tanggal_kalibrasi"
-                                           value="{{ old('tanggal_kalibrasi', $barang->tanggal_kalibrasi) }}">
+                                           value="{{ old('tanggal_kalibrasi', $barang->tanggal_kalibrasi?->format('Y-m-d') ?? $barang->tanggal_kalibrasi) }}">
+                                    <small class="text-muted">Tanggal uji kalibrasi.</small>
+                                </div>
+
+                                <div class="col-md-3 mb-3">
+                                    <label for="tgl_expired_kalibrasi" class="form-label fw-semibold">Jatuh Tempo Kalibrasi</label>
+                                    <input type="date" class="form-control" name="tgl_expired_kalibrasi" id="tgl_expired_kalibrasi"
+                                           value="{{ old('tgl_expired_kalibrasi', $barang->tgl_expired_kalibrasi?->format('Y-m-d') ?? ($barang->tanggal_kalibrasi ? \Carbon\Carbon::parse($barang->tanggal_kalibrasi)->addYear()->format('Y-m-d') : '')) }}">
+                                    <small class="text-muted">Masa berlaku sertifikat.</small>
                                 </div>
 
                                 <div class="col-12 mb-2">

@@ -125,16 +125,24 @@ class BarangController extends Controller
             'distributor_id' => 'nullable',
             'tahun_pengadaan' => 'required|date_format:m/d/Y',
             'harga' => 'required',
+            'umur_ekonomis' => 'nullable|integer|min:1',
             'no_seri' => 'nullable',
             'no_akl_akd' => 'nullable',
             'tahun' => 'required',
             'keterangan' => 'nullable',
             'tanggal_kalibrasi' => 'nullable|date',
+            'tgl_expired_kalibrasi' => 'nullable|date',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
         ]);
 
         // Convert 'tahun_pengadaan' to 'YYYY-MM-DD' format
         $barangData['tahun_pengadaan'] = Carbon::createFromFormat('m/d/Y', $request->tahun_pengadaan)->format('Y-m-d');
+
+        // Otomatisasi tanggal expired kalibrasi jika kosong & tanggal kalibrasi diisi
+        if (!empty($barangData['tanggal_kalibrasi']) && empty($barangData['tgl_expired_kalibrasi'])) {
+            $barangData['tgl_expired_kalibrasi'] = Carbon::parse($barangData['tanggal_kalibrasi'])->addYear()->format('Y-m-d');
+        }
+        $barangData['umur_ekonomis'] = $barangData['umur_ekonomis'] ?? 5;
 
         if ($request->hasFile('photo')) {
             $imageName = time().'.'.$request->photo->extension(); // Menambahkan timestamp ke nama file
@@ -192,9 +200,11 @@ class BarangController extends Controller
             'tahun_pengadaan' => 'required|date_format:m/d/Y',
             'tahun' => 'required',
             'harga' => 'required',
+            'umur_ekonomis' => 'nullable|integer|min:1',
             'no_seri' => 'nullable',
             'keterangan' => 'nullable',
             'tanggal_kalibrasi' => 'nullable|date',
+            'tgl_expired_kalibrasi' => 'nullable|date',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
         ]);
 
@@ -202,6 +212,12 @@ class BarangController extends Controller
 
         // Convert 'tahun_pengadaan' to 'YYYY-MM-DD' format
         $barangData['tahun_pengadaan'] = Carbon::createFromFormat('m/d/Y', $request->tahun_pengadaan)->format('Y-m-d');
+
+        // Otomatisasi tanggal expired kalibrasi jika kosong & tanggal kalibrasi diisi
+        if (!empty($barangData['tanggal_kalibrasi']) && empty($barangData['tgl_expired_kalibrasi'])) {
+            $barangData['tgl_expired_kalibrasi'] = Carbon::parse($barangData['tanggal_kalibrasi'])->addYear()->format('Y-m-d');
+        }
+        $barangData['umur_ekonomis'] = $barangData['umur_ekonomis'] ?? ($barang->umur_ekonomis ?? 5);
 
         // Sync legacy distributor string if distributor_id is set
         if (!empty($barangData['distributor_id'])) {

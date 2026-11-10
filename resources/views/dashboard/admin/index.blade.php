@@ -91,25 +91,68 @@
                 </div>
             </div>
 
-            <!-- Barang Rusak & Kalibrasi -->
+            <!-- Barang Rusak, Kalibrasi & Umur Pakai -->
             <div class="col-xl-3 col-sm-6">
                 <div class="card border shadow-none h-100 mb-0">
                     <div class="card-body">
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="text-muted small fw-semibold text-uppercase">Perhatian Khusus</span>
+                            <span class="text-muted small fw-semibold text-uppercase">Peringatan Aset</span>
                             <div class="p-2 rounded bg-danger-subtle text-danger">
                                 <i class="ti ti-alert-triangle fs-5"></i>
                             </div>
                         </div>
-                        <h3 class="fw-bold mb-1 text-danger">{{ number_format($totalRusak) }} <span class="fs-6 fw-normal text-muted">rusak</span></h3>
+                        <h3 class="fw-bold mb-1 text-danger">{{ number_format($totalPerluKalibrasi) }} <span class="fs-6 fw-normal text-muted">perlu kalibrasi</span></h3>
                         <div class="d-flex align-items-center justify-content-between text-muted small">
-                            <span><i class="ti ti-calendar-time text-warning me-1"></i>{{ $totalPerluKalibrasi }} butuh kalibrasi</span>
-                            <a href="{{ route('maintenance.rusak.index') }}" class="text-danger text-decoration-none fw-semibold">Tinjau &rarr;</a>
+                            <span><i class="ti ti-hourglass text-purple me-1" style="color: #7e22ce;"></i>{{ $totalUmurPakaiHabis }} habis masa pakai</span>
+                            <a href="{{ route('kalibrasi.barang.index') }}" class="text-danger text-decoration-none fw-semibold">Detail &rarr;</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- Early Warning System Banner -->
+        @if($totalKalibrasiExpired > 0 || $totalKalibrasiSegera > 0 || $totalUmurPakaiHabis > 0)
+            <div class="card border border-warning-subtle bg-warning-subtle shadow-none mb-4">
+                <div class="card-body p-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="p-2 bg-warning rounded-circle text-dark d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                <i class="ti ti-bell-ringing fs-6"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1 text-dark">Peringatan Dini Aset & Kalibrasi Membutuhkan Tindakan</h6>
+                                <div class="d-flex flex-wrap gap-2 align-items-center small">
+                                    @if($totalKalibrasiExpired > 0)
+                                        <span class="badge bg-danger text-white">
+                                            <i class="ti ti-alert-circle me-1"></i> {{ $totalKalibrasiExpired }} Sertifikat Kalibrasi Kedaluwarsa
+                                        </span>
+                                    @endif
+                                    @if($totalKalibrasiSegera > 0)
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="ti ti-clock me-1"></i> {{ $totalKalibrasiSegera }} Kalibrasi Jatuh Tempo &le; 30 Hari
+                                        </span>
+                                    @endif
+                                    @if($totalUmurPakaiHabis > 0)
+                                        <span class="badge text-white" style="background-color: #7e22ce;">
+                                            <i class="ti ti-hourglass me-1"></i> {{ $totalUmurPakaiHabis }} Aset Habis Masa Manfaat
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ route('kalibrasi.barang.index', ['status' => 'expired']) }}" class="btn btn-sm btn-danger d-flex align-items-center gap-1">
+                                <i class="ti ti-certificate"></i> Tindak Lanjut Kalibrasi
+                            </a>
+                            <a href="{{ route('barang.index') }}" class="btn btn-sm btn-outline-dark d-flex align-items-center gap-1">
+                                <i class="ti ti-box"></i> Periksa Inventaris
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         <!-- Charts Row -->
         <div class="row g-4 mb-4">

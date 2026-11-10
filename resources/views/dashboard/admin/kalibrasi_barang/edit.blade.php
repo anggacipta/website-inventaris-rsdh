@@ -68,18 +68,25 @@
                             <input type="hidden" name="unit_kerja" value="{{ $barang->unitKerja->unit_kerja ?? '-' }}">
 
                             <div class="row">
-                                <div class="col-md-6 mb-3">
+                                <div class="col-md-4 mb-3">
                                     <label for="no_sertifikat" class="form-label fw-semibold">Nomor Sertifikat Kalibrasi Baru <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" name="no_sertifikat" id="no_sertifikat"
                                            placeholder="Contoh: 1234/KAL/2026" required value="{{ old('no_sertifikat', $barang->no_sertifikat) }}">
-                                    <small class="text-muted">Masukkan nomor sertifikat resmi dari Balai Pengujian / Vendor Kalibrasi.</small>
+                                    <small class="text-muted">Nomor sertifikat resmi dari Balai / Vendor.</small>
                                 </div>
 
-                                <div class="col-md-6 mb-3">
-                                    <label for="tanggal_kalibrasi" class="form-label fw-semibold">Tanggal Kalibrasi Selanjutnya / Jatuh Tempo <span class="text-danger">*</span></label>
+                                <div class="col-md-4 mb-3">
+                                    <label for="tanggal_kalibrasi" class="form-label fw-semibold">Tanggal Pelaksanaan Kalibrasi <span class="text-danger">*</span></label>
                                     <input type="date" class="form-control" name="tanggal_kalibrasi" id="tanggal_kalibrasi"
-                                           required value="{{ old('tanggal_kalibrasi', $barang->tanggal_kalibrasi) }}">
-                                    <small class="text-muted">Pilih tanggal jatuh tempo kalibrasi berikutnya (biasanya 1 tahun dari pelaksanaan).</small>
+                                           required value="{{ old('tanggal_kalibrasi', $barang->tanggal_kalibrasi?->format('Y-m-d')) }}">
+                                    <small class="text-muted">Tanggal uji / kalibrasi dilakukan.</small>
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label for="tgl_expired_kalibrasi" class="form-label fw-semibold">Tanggal Jatuh Tempo / Kedaluwarsa</label>
+                                    <input type="date" class="form-control" name="tgl_expired_kalibrasi" id="tgl_expired_kalibrasi"
+                                           value="{{ old('tgl_expired_kalibrasi', $barang->tgl_expired_kalibrasi?->format('Y-m-d') ?? ($barang->tanggal_kalibrasi ? \Carbon\Carbon::parse($barang->tanggal_kalibrasi)->addYear()->format('Y-m-d') : '')) }}">
+                                    <small class="text-muted">Masa berlaku sertifikat (otomatis +1 tahun).</small>
                                 </div>
                             </div>
 
@@ -96,4 +103,17 @@
             @include('dashboard.admin.layouts.footer')
         </div>
     </div>
+    <script>
+        document.getElementById('tanggal_kalibrasi')?.addEventListener('change', function() {
+            const val = this.value;
+            if (val) {
+                const date = new Date(val);
+                date.setFullYear(date.getFullYear() + 1);
+                const expiredInput = document.getElementById('tgl_expired_kalibrasi');
+                if (expiredInput && !expiredInput.value) {
+                    expiredInput.value = date.toISOString().split('T')[0];
+                }
+            }
+        });
+    </script>
 @endsection

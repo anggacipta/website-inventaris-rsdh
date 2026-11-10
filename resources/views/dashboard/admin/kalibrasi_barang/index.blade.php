@@ -34,6 +34,70 @@
                     </div>
                 @endif
 
+                <!-- KPI Alert Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ route('kalibrasi.barang.index') }}" class="text-decoration-none">
+                            <div class="card border mb-0 shadow-none hover-shadow transition">
+                                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Total Alat Terkalibrasi</div>
+                                        <div class="fs-6 fw-bold text-dark">{{ $countTotal }} Unit</div>
+                                    </div>
+                                    <div class="p-2 rounded bg-primary-subtle text-primary">
+                                        <i class="ti ti-certificate fs-5"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ route('kalibrasi.barang.index', ['status' => 'expired']) }}" class="text-decoration-none">
+                            <div class="card border border-danger-subtle bg-danger-subtle mb-0 shadow-none">
+                                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-danger small fw-semibold">Sertifikat Kedaluwarsa</div>
+                                        <div class="fs-6 fw-bold text-danger">{{ $countExpired }} Unit</div>
+                                    </div>
+                                    <div class="p-2 rounded bg-danger text-white">
+                                        <i class="ti ti-alert-circle fs-5"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ route('kalibrasi.barang.index', ['status' => 'segera']) }}" class="text-decoration-none">
+                            <div class="card border border-warning-subtle bg-warning-subtle mb-0 shadow-none">
+                                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-warning-emphasis small fw-semibold">Jatuh Tempo &le; 30 Hari</div>
+                                        <div class="fs-6 fw-bold text-warning-emphasis">{{ $countSegera }} Unit</div>
+                                    </div>
+                                    <div class="p-2 rounded bg-warning text-dark">
+                                        <i class="ti ti-clock fs-5"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ route('kalibrasi.barang.index', ['status' => 'aman']) }}" class="text-decoration-none">
+                            <div class="card border border-success-subtle bg-success-subtle mb-0 shadow-none">
+                                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-success small fw-semibold">Masa Berlaku Aman</div>
+                                        <div class="fs-6 fw-bold text-success">{{ $countAman }} Unit</div>
+                                    </div>
+                                    <div class="p-2 rounded bg-success text-white">
+                                        <i class="ti ti-check fs-5"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
                 <!-- Filter Card -->
                 <div class="card bg-light-subtle border mb-4">
                     <div class="card-body py-3">
@@ -81,7 +145,17 @@
                                 @endphp
 
                                 <div class="col-md-3">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Bulan Kalibrasi</label>
+                                    <label class="form-label small fw-semibold text-muted mb-1">Status Sertifikat</label>
+                                    <select name="status" class="form-select">
+                                        <option value="">Semua Status</option>
+                                        <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>🔴 Kedaluwarsa (Expired)</option>
+                                        <option value="segera" {{ request('status') == 'segera' ? 'selected' : '' }}>🟡 Jatuh Tempo (&le; 30 Hari)</option>
+                                        <option value="aman" {{ request('status') == 'aman' ? 'selected' : '' }}>🟢 Masih Berlaku (Aman)</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Bulan Pelaksanaan</label>
                                     <select name="bulan" class="form-select">
                                         <option value="">Semua Bulan</option>
                                         @foreach($namaBulan as $num => $nama)
@@ -90,8 +164,8 @@
                                     </select>
                                 </div>
 
-                                <div class="col-md-3">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Tahun Kalibrasi</label>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Tahun Pelaksanaan</label>
                                     <select name="tahun" class="form-select">
                                         <option value="">Semua Tahun</option>
                                         @for($i = now()->year - 2; $i <= now()->year + 5; $i++)
@@ -100,11 +174,11 @@
                                     </select>
                                 </div>
 
-                                <div class="col-md-6 d-flex align-items-end gap-2">
+                                <div class="col-md-4 d-flex align-items-end gap-2">
                                     <button type="submit" class="btn btn-primary d-flex align-items-center gap-1">
                                         <i class="ti ti-filter"></i> Terapkan Filter
                                     </button>
-                                    @if(request()->hasAny(['search', 'unit_kerja', 'jenis_barang', 'bulan', 'tahun']))
+                                    @if(request()->hasAny(['search', 'unit_kerja', 'jenis_barang', 'bulan', 'tahun', 'status']))
                                         <a href="{{ route('kalibrasi.barang.index') }}" class="btn btn-outline-secondary d-flex align-items-center gap-1">
                                             <i class="ti ti-refresh"></i> Reset Filter
                                         </a>
@@ -127,8 +201,9 @@
                             <th>Unit Kerja & Lokasi</th>
                             <th>Merk / Jenis</th>
                             <th>No Seri</th>
-                            <th>No. Sertifikat Terakhir</th>
-                            <th>Jadwal Kalibrasi</th>
+                            <th>No. Sertifikat</th>
+                            <th>Tgl Kalibrasi</th>
+                            <th>Jatuh Tempo</th>
                             <th class="text-center">Status Kalibrasi</th>
                             <th class="text-center" style="width: 140px;">Aksi</th>
                         </tr>
@@ -136,9 +211,10 @@
                         <tbody>
                         @forelse ($barangs as $barang)
                             @php
-                                $kalibrasiDate = $barang->tanggal_kalibrasi ? \Carbon\Carbon::parse($barang->tanggal_kalibrasi) : null;
-                                $isExpired = $kalibrasiDate && $kalibrasiDate->isPast();
-                                $isNear = $kalibrasiDate && !$isExpired && $kalibrasiDate->diffInDays(now()) <= 30;
+                                $statusKalibrasi = $barang->status_kalibrasi;
+                                $tglExpired = $barang->tgl_expired_kalibrasi 
+                                    ? \Carbon\Carbon::parse($barang->tgl_expired_kalibrasi) 
+                                    : ($barang->tanggal_kalibrasi ? \Carbon\Carbon::parse($barang->tanggal_kalibrasi)->addYear() : null);
                             @endphp
                             <tr>
                                 <td class="text-center">{{ ($barangs->currentPage() - 1) * $barangs->perPage() + $loop->iteration }}</td>
@@ -181,23 +257,31 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($kalibrasiDate)
+                                    @if($barang->tanggal_kalibrasi)
                                         <div class="fw-semibold">{{ $barang->formatted_tanggal_kalibrasi }}</div>
-                                        <small class="text-muted">({{ $kalibrasiDate->diffForHumans() }})</small>
                                     @else
-                                        <span class="text-muted small">Belum dijadwalkan</span>
+                                        <span class="text-muted small">Belum dicatat</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($tglExpired)
+                                        <div class="fw-semibold">{{ $tglExpired->translatedFormat('d F Y') }}</div>
+                                        <small class="text-muted">({{ $tglExpired->diffForHumans() }})</small>
+                                    @else
+                                        <span class="text-muted small">-</span>
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    @if(!$kalibrasiDate)
-                                        <span class="badge bg-secondary-subtle text-secondary border">Belum Ada Jadwal</span>
-                                    @elseif($isExpired)
-                                        <span class="badge bg-danger"><i class="ti ti-alert-triangle"></i> Lewat Jatuh Tempo</span>
-                                    @elseif($isNear)
-                                        <span class="badge bg-warning text-dark"><i class="ti ti-clock"></i> Segera Kalibrasi</span>
-                                    @else
-                                        <span class="badge bg-success"><i class="ti ti-check"></i> Masih Berlaku</span>
-                                    @endif
+                                    <span class="badge {{ $statusKalibrasi['badge'] }} py-1 px-2">
+                                        @if($statusKalibrasi['status'] == 'expired')
+                                            <i class="ti ti-alert-triangle me-1"></i>
+                                        @elseif($statusKalibrasi['status'] == 'segera')
+                                            <i class="ti ti-clock me-1"></i>
+                                        @elseif($statusKalibrasi['status'] == 'aman')
+                                            <i class="ti ti-check me-1"></i>
+                                        @endif
+                                        {{ $statusKalibrasi['label'] }}
+                                    </span>
                                 </td>
                                 <td class="text-center">
                                     <a href="{{ route('kalibrasi.barang.edit', $barang->id) }}" class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center gap-1" title="Perbarui Sertifikat & Tanggal Kalibrasi">

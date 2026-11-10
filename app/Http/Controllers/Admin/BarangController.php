@@ -151,22 +151,11 @@ class BarangController extends Controller
             $barangData['distributor'] = '-';
         }
 
-        // Create Barang instance
-        Barang::create($barangData);
-
-        // Insert to log_barang_tambah
-        DB::table('log_barang_tambah')->insert([
-           'nama_barang' => $barangData['nama_barang'],
-            'kode_barang' => $barangData['kode_barang'],
-            'no_akl_akd' => $barangData['no_akl_akd'],
-            'tahun_pengadaan' => $barangData['tahun'],
-            'harga' => $barangData['harga'],
-            'keterangan' => $barangData['keterangan'],
-            'no_seri' => $barangData['no_seri'],
-            'created_at' => now(),
-        ]);
-
-        return redirect()->back()->with('success', 'Barang berhasil ditambahkan');
+        // Create Barang instance within transaction (LogBarangTambah is automatically created by BarangObserver)
+        return DB::transaction(function () use ($barangData) {
+            Barang::create($barangData);
+            return redirect()->back()->with('success', 'Barang berhasil ditambahkan');
+        });
     }
 
     public function edit($id)

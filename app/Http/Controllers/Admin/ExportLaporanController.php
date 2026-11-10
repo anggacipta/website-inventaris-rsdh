@@ -7,6 +7,8 @@ use App\Exports\MaintenanceExport;
 use App\Http\Controllers\Controller;
 use App\Models\Barang;
 use App\Models\LogBarang;
+use App\Models\LogBarangTambah;
+use App\Models\LogKalibrasiBarang;
 use App\Models\LogPersetujuanMaintenance;
 use App\Models\Maintenance;
 use App\Service\ExportService;
@@ -148,7 +150,7 @@ class ExportLaporanController extends Controller
         $tahun = $request->tahun;
         $format = $request->format_export;
 
-        $query = DB::table('log_barang_tambah')->orderBy('created_at', 'desc');
+        $query = LogBarangTambah::query()->orderBy('created_at', 'desc');
 
         if ($bulan) {
             $query->whereMonth('created_at', $bulan);
@@ -205,7 +207,7 @@ class ExportLaporanController extends Controller
         $tahun = $request->tahun;
         $format = $request->format_export;
 
-        $query = DB::table('log_kalibrasi_barang')->orderBy('created_at', 'desc');
+        $query = LogKalibrasiBarang::query()->orderBy('created_at', 'desc');
 
         if ($bulan) {
             $query->whereMonth('created_at', $bulan);

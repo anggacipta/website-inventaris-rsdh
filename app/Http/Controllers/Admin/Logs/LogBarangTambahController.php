@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin\Logs;
 
 use App\Http\Controllers\Controller;
+use App\Models\LogBarangTambah;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class LogBarangTambahController extends Controller
 {
@@ -12,7 +12,7 @@ class LogBarangTambahController extends Controller
     {
         $bulan = $request->input('bulan');
         $tahun = $request->input('tahun');
-        $query = DB::table('log_barang_tambah')->orderBy('created_at', 'desc');
+        $query = LogBarangTambah::query()->orderBy('created_at', 'desc');
 
         if ($bulan) {
             $query->whereMonth('created_at', $bulan);

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Service\FonnteService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MaintenanceController extends Controller
@@ -126,28 +127,18 @@ class MaintenanceController extends Controller
                 'barang_id' => 'required',
             ]);
 
-            $maintenanceData = $request->all();
-            Maintenance::create($maintenanceData);
+            return DB::transaction(function () use ($request) {
+                $maintenanceData = $request->all();
+                Maintenance::create($maintenanceData);
 
-            $barang = Barang::find($request->barang_id);
-            $barang->update([
-                'kondisi_barang_id' => KondisiBarang::where('kondisi_barang', 'Maintenance')->first()->id
-            ]);
+                $barang = Barang::findOrFail($request->barang_id);
+                $kondisi = KondisiBarang::where('kondisi_barang', 'Maintenance')->firstOrFail();
+                $barang->update([
+                    'kondisi_barang_id' => $kondisi->id
+                ]);
 
-            // Send message to all users with role iprs and server
-//            $roles = Role::whereIn('name', ['iprs', 'server'])->pluck('id');
-//            $users = User::whereIn('role_id', $roles)->get();
-//            $unitKerja = UnitKerja::find($barang->unit_kerja_id);
-//            $message = "Maintenance barang diperlukan" . "\n" .
-//                "Barang: " . $barang->nama_barang . "\n" .
-//                "Unit Kerja: " . $unitKerja->unit_kerja . "\n" .
-//                "Alasan Rusak: " . $request->alasan_rusak;
-//
-//            foreach ($users as $user) {
-//                $this->fonnteService->sendMessage($user->phone, $message);
-//            }
-
-            return redirect()->route('maintenance.index')->with('success', 'Data maintenance berhasil ditambahkan');
+                return redirect()->route('maintenance.index')->with('success', 'Data maintenance berhasil ditambahkan');
+            });
         } catch (\Exception $e) {
             Log::error('Error in MaintenanceController@store: ', ['error' => $e->getMessage()]);
             return back()->with('error', 'Terjadi kesalahan saat menambahkan data maintenance');
@@ -182,34 +173,19 @@ class MaintenanceController extends Controller
                 'vendor_id' => 'required',
             ]);
 
-            $maintenanceData = $request->all();
-            $maintenanceData['tanggal_maintenance_lanjutan'] = now()->format('Y-m-d H:i:s');
-            Maintenance::find($id)->update($maintenanceData);
+            return DB::transaction(function () use ($request, $id) {
+                $maintenanceData = $request->all();
+                $maintenanceData['tanggal_maintenance_lanjutan'] = now()->format('Y-m-d H:i:s');
+                Maintenance::findOrFail($id)->update($maintenanceData);
 
-            $barang = Barang::find($request->barang_id);
-            $barang->update([
-                'kondisi_barang_id' => KondisiBarang::where('kondisi_barang', 'Maintenance Lanjutan')->first()->id
-            ]);
+                $kondisi = KondisiBarang::where('kondisi_barang', 'Maintenance Lanjutan')->firstOrFail();
+                $barang = Barang::findOrFail($request->barang_id);
+                $barang->update([
+                    'kondisi_barang_id' => $kondisi->id
+                ]);
 
-            // Send message to all users except iprs and admin
-//            $maintenance = Maintenance::find($id);
-//            $excludedRoles = Role::whereIn('name', ['iprs', 'server'])->pluck('id');
-//            $users = User::where('unit_kerja_id', $barang->unit_kerja_id)
-//                ->whereNotIn('role_id', $excludedRoles)
-//                ->get();
-//            $unitKerja = UnitKerja::find($barang->unit_kerja_id);
-//            $message = "Barang sedang dalam Maintenance Lanjutan" . "\n" .
-//                "Barang: " . $barang->nama_barang . "\n" .
-//                "Unit Kerja: " . $unitKerja->unit_kerja . "\n" .
-//                "Alasan Rusak: " . $maintenance->alasan_rusak . "\n" .
-//                "Catatan: " . $request->catatan . "\n" .
-//                "Biaya Perbaikan / Vendor: " . "Rp" . number_format($request->harga) . "\n";
-//
-//            foreach ($users as $user) {
-//                $this->fonnteService->sendMessage($user->phone, $message);
-//            }
-
-            return redirect()->route('maintenance.lanjutan.index')->with('success', 'Data maintenance lanjutan berhasil diupdate');
+                return redirect()->route('maintenance.lanjutan.index')->with('success', 'Data maintenance lanjutan berhasil diupdate');
+            });
         } catch (\Exception $e) {
             Log::error('Error in MaintenanceController@updateMaintenanceLanjutan: ', ['error' => $e->getMessage()]);
             return back()->with('error', 'Terjadi kesalahan saat mengupdate data maintenance lanjutan');
@@ -236,44 +212,29 @@ class MaintenanceController extends Controller
     public function updateMaintenanceRusak(Request $request, $id)
     {
         try {
-            $maintenance = Maintenance::find($id);
-            $barangId = $maintenance->barang_id;
-            $barang = Barang::find($barangId);
+            return DB::transaction(function () use ($request, $id) {
+                $maintenance = Maintenance::findOrFail($id);
+                $barangId = $maintenance->barang_id;
+                $barang = Barang::findOrFail($barangId);
 
-            $rusakKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Rusak')->first()->id;
+                $rusakKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Rusak')->firstOrFail()->id;
 
-            $barang->update([
-                'kondisi_barang_id' => $rusakKondisiBarangId
-            ]);
+                $barang->update([
+                    'kondisi_barang_id' => $rusakKondisiBarangId
+                ]);
 
-            $maintenance->update([
-                'kondisi_barang_id' => $rusakKondisiBarangId,
-                'catatan' => $request->catatan,
-                'barang_id' => $request->barang_id,
-                'disetujui' => auth()->user()->name,
-            ]);
+                $maintenance->update([
+                    'kondisi_barang_id' => $rusakKondisiBarangId,
+                    'catatan' => $request->catatan,
+                    'barang_id' => $request->barang_id,
+                    'disetujui' => auth()->user()->name,
+                ]);
 
-            // Send message to all users except iprs and admin
-            $maintenance = Maintenance::find($id);
-//            $excludedRoles = Role::whereIn('name', ['iprs', 'server'])->pluck('id');
-//            $users = User::where('unit_kerja_id', $barang->unit_kerja_id)
-//                ->whereNotIn('role_id', $excludedRoles)
-//                ->get();
-//            $unitKerja = UnitKerja::find($barang->unit_kerja_id);
-//            $message = "Barang anda dinyatakan telah rusak" . "\n" .
-//                "Barang: " . $barang->nama_barang . "\n" .
-//                "Unit Kerja: " . $unitKerja->unit_kerja . "\n" .
-//                "Alasan Rusak: " . $maintenance->alasan_rusak . "\n" .
-//                "Catatan: " . $request->catatan . "\n";
-//
-//            foreach ($users as $user) {
-//                $this->fonnteService->sendMessage($user->phone, $message);
-//            }
-
-            return redirect()->route('maintenance.rusak.index')->with('error', 'Barang gagal diperbaiki');
+                return redirect()->route('maintenance.rusak.index')->with('error', 'Barang dinyatakan rusak');
+            });
         } catch (\Exception $e) {
-            Log::error('Error in MaintenanceController@destroy: ', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan saat menghapus data maintenance');
+            Log::error('Error in MaintenanceController@updateMaintenanceRusak: ', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Terjadi kesalahan saat memproses data');
         }
     }
 
@@ -311,48 +272,32 @@ class MaintenanceController extends Controller
     public function updateMaintenanceDiperbaiki($id, Request $request)
     {
         try {
-            $maintenance = Maintenance::find($id);
-            $barangId = $maintenance->barang_id;
-            $barang = Barang::find($barangId);
+            return DB::transaction(function () use ($request, $id) {
+                $maintenance = Maintenance::findOrFail($id);
+                $barangId = $maintenance->barang_id;
+                $barang = Barang::findOrFail($barangId);
 
-            $normalKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Normal')->first()->id;
-            $berhasilDiperbaikiKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Berhasil Diperbaiki')->first()->id;
+                $normalKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Normal')->firstOrFail()->id;
+                $berhasilDiperbaikiKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Berhasil Diperbaiki')->firstOrFail()->id;
 
-            $barang->update([
-                'kondisi_barang_id' => $normalKondisiBarangId
-            ]);
+                $barang->update([
+                    'kondisi_barang_id' => $normalKondisiBarangId
+                ]);
 
-            $maintenance->update([
-                'kondisi_barang_id' => $berhasilDiperbaikiKondisiBarangId,
-                'catatan' => $request->catatan,
-                'harga' => $request->harga,
-                'barang_id' => $request->barang_id,
-                'diperbaiki' => $request->diperbaiki,
-                'disetujui' => auth()->user()->name,
-            ]);
+                $maintenance->update([
+                    'kondisi_barang_id' => $berhasilDiperbaikiKondisiBarangId,
+                    'catatan' => $request->catatan,
+                    'harga' => $request->harga,
+                    'barang_id' => $request->barang_id,
+                    'diperbaiki' => $request->diperbaiki,
+                    'disetujui' => auth()->user()->name,
+                ]);
 
-            // Send message to all users except iprs and admin
-//            $maintenance = Maintenance::find($id);
-//            $excludedRoles = Role::whereIn('name', ['iprs', 'server'])->pluck('id');
-//            $users = User::where('unit_kerja_id', $barang->unit_kerja_id)
-//                ->whereNotIn('role_id', $excludedRoles)
-//                ->get();
-//            $unitKerja = UnitKerja::find($barang->unit_kerja_id);
-//            $message = "Barang berhasil diperbaiki" . "\n" .
-//                "Barang: " . $barang->nama_barang . "\n" .
-//                "Unit Kerja: " . $unitKerja->unit_kerja . "\n" .
-//                "Alasan Rusak: " . $maintenance->alasan_rusak . "\n" .
-//                "Catatan: " . $request->catatan . "\n" .
-//                "Biaya Perbaikan / Vendor:" . "Rp" . number_format($request->harga) . "\n";
-//
-//            foreach ($users as $user) {
-//                $this->fonnteService->sendMessage($user->phone, $message);
-//            }
-
-            return redirect()->route('maintenance.diperbaiki.index')->with('success', 'Barang berhasil diperbaiki');
+                return redirect()->route('maintenance.diperbaiki.index')->with('success', 'Barang berhasil diperbaiki');
+            });
         } catch (\Exception $e) {
-            Log::error('Error in MaintenanceController@destroy: ', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan saat menghapus data maintenance');
+            Log::error('Error in MaintenanceController@updateMaintenanceDiperbaiki: ', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Terjadi kesalahan saat memproses data');
         }
     }
 
@@ -376,45 +321,30 @@ class MaintenanceController extends Controller
     public function updateMaintenanceRusakLanjut(Request $request, $id)
     {
         try {
-            $maintenance = Maintenance::find($id);
-            $barangId = $maintenance->barang_id;
-            $barang = Barang::find($barangId);
+            return DB::transaction(function () use ($request, $id) {
+                $maintenance = Maintenance::findOrFail($id);
+                $barangId = $maintenance->barang_id;
+                $barang = Barang::findOrFail($barangId);
 
-            $rusakKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Rusak')->first()->id;
+                $rusakKondisiBarangId = KondisiBarang::where('kondisi_barang', 'Rusak')->firstOrFail()->id;
 
-            $barang->update([
-                'kondisi_barang_id' => $rusakKondisiBarangId
-            ]);
+                $barang->update([
+                    'kondisi_barang_id' => $rusakKondisiBarangId
+                ]);
 
-            $maintenance->update([
-                'kondisi_barang_id' => $rusakKondisiBarangId,
-                'catatan' => $request->catatan,
-                'harga' => $request->harga,
-                'barang_id' => $request->barang_id,
-                'disetujui' => auth()->user()->name,
-            ]);
+                $maintenance->update([
+                    'kondisi_barang_id' => $rusakKondisiBarangId,
+                    'catatan' => $request->catatan,
+                    'harga' => $request->harga,
+                    'barang_id' => $request->barang_id,
+                    'disetujui' => auth()->user()->name,
+                ]);
 
-            // Send message to all users except iprs and admin
-            $maintenance = Maintenance::find($id);
-//            $excludedRoles = Role::whereIn('name', ['iprs', 'server'])->pluck('id');
-//            $users = User::where('unit_kerja_id', $barang->unit_kerja_id)
-//                ->whereNotIn('role_id', $excludedRoles)
-//                ->get();
-//            $unitKerja = UnitKerja::find($barang->unit_kerja_id);
-//            $message = "Barang anda dinyatakan telah rusak" . "\n" .
-//                "Barang: " . $barang->nama_barang . "\n" .
-//                "Unit Kerja: " . $unitKerja->unit_kerja . "\n" .
-//                "Alasan Rusak: " . $maintenance->alasan_rusak . "\n" .
-//                "Catatan: " . $request->catatan . "\n";
-//
-//            foreach ($users as $user) {
-//                $this->fonnteService->sendMessage($user->phone, $message);
-//            }
-
-            return redirect()->route('maintenance.rusak.index')->with('error', 'Barang gagal diperbaiki');
+                return redirect()->route('maintenance.lanjutan.index')->with('error', 'Barang dinyatakan rusak oleh vendor');
+            });
         } catch (\Exception $e) {
-            Log::error('Error in MaintenanceController@destroy: ', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan saat menghapus data maintenance');
+            Log::error('Error in MaintenanceController@updateMaintenanceRusakLanjut: ', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Terjadi kesalahan saat memproses data');
         }
     }
 

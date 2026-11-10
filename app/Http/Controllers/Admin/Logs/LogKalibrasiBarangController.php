@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin\Logs;
 
 use App\Http\Controllers\Controller;
+use App\Models\LogKalibrasiBarang;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class LogKalibrasiBarangController extends Controller
 {
@@ -12,7 +12,7 @@ class LogKalibrasiBarangController extends Controller
     {
         $bulan = $request->input('bulan');
         $tahun = $request->input('tahun');
-        $query = DB::table('log_kalibrasi_barang')->orderBy('created_at', 'desc');
+        $query = LogKalibrasiBarang::query()->orderBy('created_at', 'desc');
 
         if ($bulan) {
             $query->whereMonth('created_at', $bulan);
@@ -21,6 +21,7 @@ class LogKalibrasiBarangController extends Controller
         if ($tahun) {
             $query->whereYear('created_at', $tahun);
         }
+
         $logs = $query->get();
         return view('dashboard.admin.logs.log_kalibrasi_barang.index', compact('logs'));
     }

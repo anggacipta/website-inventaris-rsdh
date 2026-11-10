@@ -33,10 +33,39 @@
                 <form id="barangForm" action="{{ route('barang.store') }}" method="post" enctype="multipart/form-data">
                     @csrf
 
-                    <!-- Bagian 1: Identitas & Klasifikasi Barang -->
+                    <!-- Bagian 1: Lokasi & Penempatan -->
                     <div class="card border mb-4 shadow-none">
                         <div class="card-header bg-light py-2">
-                            <h6 class="mb-0 fw-semibold text-primary"><i class="ti ti-box me-1"></i> 1. Identitas & Klasifikasi Barang</h6>
+                            <h6 class="mb-0 fw-semibold text-primary"><i class="ti ti-map-pin me-1"></i> 1. Lokasi Penempatan Unit Kerja</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="unit_kerja" class="form-label fw-semibold">Unit Kerja Utama <span class="text-danger">*</span></label>
+                                    <select class="form-select js-example-basic-single" name="unit_kerja_id" id="unit_kerja" required>
+                                        <option value="">-- Pilih Unit Kerja --</option>
+                                        @foreach ($unit_kerjas as $unitKerja)
+                                            <option value="{{ $unitKerja->id }}" {{ old('unit_kerja_id') == $unitKerja->id ? 'selected' : '' }}>
+                                                {{ $unitKerja->unit_kerja }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label for="unit_kerja_turunan" class="form-label fw-semibold">Unit Kerja Turunan / Kamar <small class="text-muted">(Opsional)</small></label>
+                                    <select class="form-select" name="unit_kerja_turunan_id" id="unit_kerja_turunan">
+                                        <option value="">-- Pilih Unit Kerja Terlebih Dahulu --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bagian 2: Identitas & Klasifikasi Barang -->
+                    <div class="card border mb-4 shadow-none">
+                        <div class="card-header bg-light py-2">
+                            <h6 class="mb-0 fw-semibold text-primary"><i class="ti ti-box me-1"></i> 2. Identitas & Klasifikasi Barang</h6>
                         </div>
                         <div class="card-body">
                             <div class="row">
@@ -91,35 +120,6 @@
                                 <div class="col-md-4 mb-3">
                                     <label for="photo" class="form-label fw-semibold">Foto Barang <small class="text-muted">(Opsional)</small></label>
                                     <input type="file" name="photo" class="form-control" id="photo" accept="image/*">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bagian 2: Lokasi & Penempatan -->
-                    <div class="card border mb-4 shadow-none">
-                        <div class="card-header bg-light py-2">
-                            <h6 class="mb-0 fw-semibold text-primary"><i class="ti ti-map-pin me-1"></i> 2. Lokasi Penempatan Unit Kerja</h6>
-                        </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label for="unit_kerja" class="form-label fw-semibold">Unit Kerja Utama <span class="text-danger">*</span></label>
-                                    <select class="form-select js-example-basic-single" name="unit_kerja_id" id="unit_kerja" required>
-                                        <option value="">-- Pilih Unit Kerja --</option>
-                                        @foreach ($unit_kerjas as $unitKerja)
-                                            <option value="{{ $unitKerja->id }}" {{ old('unit_kerja_id') == $unitKerja->id ? 'selected' : '' }}>
-                                                {{ $unitKerja->unit_kerja }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label for="unit_kerja_turunan" class="form-label fw-semibold">Unit Kerja Turunan / Kamar <small class="text-muted">(Opsional)</small></label>
-                                    <select class="form-select" name="unit_kerja_turunan_id" id="unit_kerja_turunan">
-                                        <option value="">-- Pilih Unit Kerja Terlebih Dahulu --</option>
-                                    </select>
                                 </div>
                             </div>
                         </div>

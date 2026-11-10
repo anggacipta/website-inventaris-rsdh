@@ -7,6 +7,7 @@ use App\Models\Barang;
 use App\Models\KondisiBarang;
 use App\Models\Maintenance;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PenggantianBarangController extends Controller
 {
@@ -65,21 +66,21 @@ class PenggantianBarangController extends Controller
             'barang_id' => 'required|exists:barangs,id',
         ]);
 
-        $maintenance = Maintenance::findOrFail($id);
+        return DB::transaction(function () use ($request, $id, $validatedData) {
+            $maintenance = Maintenance::findOrFail($id);
 
-        $maintenance->update([
-            'alasan_diganti' => $validatedData['alasan_diganti'],
-            'penggantian_barang_id' => $validatedData['penggantian_barang_id'],
-            'kondisi_barang_id' => $validatedData['kondisi_barang_id'],
-        ]);
+            $maintenance->update([
+                'alasan_diganti' => $validatedData['alasan_diganti'],
+                'penggantian_barang_id' => $validatedData['penggantian_barang_id'],
+                'kondisi_barang_id' => $validatedData['kondisi_barang_id'],
+            ]);
 
-        $barang = Barang::find($request->barang_id);
-        if ($barang) {
+            $barang = Barang::findOrFail($request->barang_id);
             $barang->update([
                 'kondisi_barang_id' => $validatedData['kondisi_barang_id'],
             ]);
-        }
 
-        return redirect()->route('penggantian.barang.index')->with('success', 'Barang berhasil digantikan');
+            return redirect()->route('penggantian.barang.index')->with('success', 'Barang berhasil digantikan');
+        });
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Barang;
 use App\Models\LogBarang;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LogBarangHapusController extends Controller
 {
@@ -41,16 +42,18 @@ class LogBarangHapusController extends Controller
             'keterangan' => 'required'
         ]);
 
-        LogBarang::create([
-            'id_barang' => $request->kode_barang,
-            'nama_barang' => $request->nama_barang,
-            'unit_kerja' => $request->unit_kerja,
-            'keterangan' => $request->keterangan
-        ]);
+        return DB::transaction(function () use ($request, $id) {
+            LogBarang::create([
+                'id_barang' => $request->kode_barang,
+                'nama_barang' => $request->nama_barang,
+                'unit_kerja' => $request->unit_kerja,
+                'keterangan' => $request->keterangan
+            ]);
 
-        $barang = Barang::find($id);
-        $barang->delete();
+            $barang = Barang::findOrFail($id);
+            $barang->delete();
 
-        return redirect()->route('barang.index')->with('error', 'Barang telah dihapus');
+            return redirect()->route('barang.index')->with('error', 'Barang telah dihapus');
+        });
     }
 }

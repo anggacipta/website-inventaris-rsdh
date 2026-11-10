@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Barang;
 use App\Models\JenisBarang;
+use App\Models\LogKalibrasiBarang;
 use App\Models\UnitKerja;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -87,22 +88,22 @@ class KalibrasiBarangController extends Controller
            'no_sertifikat' => 'required|string',
         ]);
 
-        $barang = Barang::find($id);
+        return DB::transaction(function () use ($request, $id, $barangData) {
+            $barang = Barang::with(['unitKerja', 'unitKerjaTurunan'])->findOrFail($id);
 
-        // Menambahkan log kalibrasi barang sebelum update data barang
-        DB::table('log_kalibrasi_barang')->insert([
-            'nama_barang' => $request->nama_barang,
-            'unit_kerja' => $request->unit_kerja,
-            'kode_barang' => $request->kode_barang,
-            'tanggal_kalibrasi' => $barang->tanggal_kalibrasi ?? 'Tidak ada tanggal kalibrasi',
-            'no_sertifikat' => $barangData['no_sertifikat'],
-            'created_at' => now(),
-            'updated_at' => now()
-        ]);
+            // Menambahkan log kalibrasi barang sebelum update data barang
+            LogKalibrasiBarang::create([
+                'nama_barang' => $request->nama_barang,
+                'unit_kerja' => $request->unit_kerja,
+                'kode_barang' => $request->kode_barang,
+                'tanggal_kalibrasi' => $barang->tanggal_kalibrasi,
+                'no_sertifikat' => $barangData['no_sertifikat'],
+            ]);
 
-        // Update data barang
-        $barang->update($barangData);
+            // Update data barang
+            $barang->update($barangData);
 
-        return redirect()->route('kalibrasi.barang.index')->with('success', 'Data kalibrasi barang berhasil diupdate');
+            return redirect()->route('kalibrasi.barang.index')->with('success', 'Data kalibrasi barang berhasil diupdate');
+        });
     }
 }

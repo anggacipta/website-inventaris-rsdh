@@ -237,3 +237,76 @@
         });
     </script>
 @endsection
+
+@section('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const exportForm = document.getElementById('export-form');
+            if (!exportForm) return;
+
+            const exportBtn = document.getElementById('export-btn');
+            const originalBtnHtml = exportBtn ? exportBtn.innerHTML : '';
+
+            exportForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+
+                if (exportBtn) {
+                    exportBtn.disabled = true;
+                    exportBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Menyiapkan file...';
+                }
+
+                Swal.fire({
+                    title: 'Menyiapkan laporan...',
+                    html: '<span class="text-muted small">File sedang dibuat, mohon tunggu.</span>',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                try {
+                    const params = new URLSearchParams(new FormData(exportForm));
+                    const response = await fetch(exportForm.action + '?' + params.toString(), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Gagal membuat file (HTTP ' + response.status + ')');
+                    }
+
+                    const blob = await response.blob();
+                    const isExcel = exportForm.querySelector('[name="format_export"]')?.value === 'excel';
+                    let filename = isExcel ? 'laporan_barang_dihapus.xlsx' : 'laporan_barang_dihapus.pdf';
+                    const disposition = response.headers.get('Content-Disposition') || '';
+                    const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+                    if (match && match[1]) {
+                        filename = decodeURIComponent(match[1]);
+                    }
+
+                    const objectUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = objectUrl;
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(objectUrl);
+
+                    Swal.close();
+                } catch (error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal mengunduh laporan',
+                        text: error.message || 'Terjadi kesalahan saat membuat file.'
+                    });
+                } finally {
+                    if (exportBtn) {
+                        exportBtn.disabled = false;
+                        exportBtn.innerHTML = originalBtnHtml;
+                    }
+                }
+            });
+        });
+    </script>
+@endsection

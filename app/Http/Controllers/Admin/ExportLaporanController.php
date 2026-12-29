@@ -54,7 +54,7 @@ class ExportLaporanController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $barangs = $query->withoutTrashed()->limit(100)->get();
+        $barangs = $query->withoutTrashed()->orderBy('created_at', 'desc')->get();
 
         if ($this->format === 'pdf') {
             $options = new Options();
@@ -93,7 +93,7 @@ class ExportLaporanController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $barangs = $query->onlyTrashed()->limit(100)->get();
+        $barangs = $query->onlyTrashed()->orderBy('created_at', 'desc')->get();
 
         if ($this->format === 'pdf') {
             $options = new Options();
@@ -130,7 +130,7 @@ class ExportLaporanController extends Controller
             $query->whereYear('created_at', $tahun);
         }
 
-        $maintenances = $query->limit(100)->get();
+        $maintenances = $query->get();
 
         if ($format === 'pdf') {
             $options = new Options();

@@ -47,6 +47,7 @@
 </head>
 <body>
 <!-- Header Blade dengan Flexbox -->
+@if($showHeader ?? true)
 <table class="borderless-table">
     <tr>
         <td class="w-half">
@@ -60,6 +61,7 @@
         </td>
     </tr>
 </table>
+@endif
 
 <table>
     <thead>
@@ -84,7 +86,7 @@
     <tbody>
     @foreach ($barangs as $barang)
         <tr>
-            <td>{{ $loop->iteration }}</td>
+            <td>{{ ($startNumber ?? 0) + $loop->iteration }}</td>
             <td>{{ $barang->nama_barang }}</td>
             <td>{{ $barang->kode_barang }}</td>
             <td>{{ $barang->no_seri }}</td>
@@ -110,6 +112,7 @@
 </table>
 
 <!-- Footer Blade -->
+@if($showFooter ?? true)
 <table class="borderless-table">
     <tr>
         <td class="w-half">
@@ -122,5 +125,6 @@
         </td>
     </tr>
 </table>
+@endif
 </body>
 </html>

@@ -12,9 +12,9 @@ use App\Models\LogKalibrasiBarang;
 use App\Models\LogPersetujuanMaintenance;
 use App\Models\Maintenance;
 use App\Service\ExportService;
+use App\Services\ChunkedPdfService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dompdf\Options;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 
@@ -22,11 +22,13 @@ class ExportLaporanController extends Controller
 {
     protected $format;
     protected $exportService;
+    protected $chunkedPdf;
 
-    public function __construct(ExportService $exportService)
+    public function __construct(ExportService $exportService, ChunkedPdfService $chunkedPdf)
     {
         $this->middleware('auth');
         $this->exportService = $exportService;
+        $this->chunkedPdf = $chunkedPdf;
     }
 
     public function export(Request $request)
@@ -54,14 +56,18 @@ class ExportLaporanController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $barangs = $query->withoutTrashed()->orderBy('created_at', 'desc')->get();
-
         if ($this->format === 'pdf') {
-            $options = new Options();
-            $options->set('isRemoteEnabled', true);
-            $pdf = Pdf::loadView('dashboard.admin.barang.pdf', compact('barangs'))->setPaper('a3', 'landscape');
-            return $pdf->download('laporan_barang.pdf');
+            $pdfContent = $this->chunkedPdf->generate(
+                $query->withoutTrashed()->orderBy('created_at', 'desc')->orderBy('id', 'desc'),
+                'dashboard.admin.barang.pdf'
+            );
+
+            return response($pdfContent, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="laporan_barang.pdf"',
+            ]);
         } elseif ($this->format === 'excel') {
+            $barangs = $query->withoutTrashed()->orderBy('created_at', 'desc')->orderBy('id', 'desc')->get();
             return Excel::download(new BarangExport($barangs), 'laporan_barang.xlsx');
         }
 
@@ -93,14 +99,18 @@ class ExportLaporanController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $barangs = $query->onlyTrashed()->orderBy('created_at', 'desc')->get();
-
         if ($this->format === 'pdf') {
-            $options = new Options();
-            $options->set('isRemoteEnabled', true);
-            $pdf = Pdf::loadView('dashboard.admin.barang.pdf_barang_hapus', compact('barangs'))->setPaper('a3', 'landscape');
-            return $pdf->download('laporan_barang_dihapus.pdf');
+            $pdfContent = $this->chunkedPdf->generate(
+                $query->onlyTrashed()->orderBy('created_at', 'desc')->orderBy('id', 'desc'),
+                'dashboard.admin.barang.pdf_barang_hapus'
+            );
+
+            return response($pdfContent, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="laporan_barang_dihapus.pdf"',
+            ]);
         } elseif ($this->format === 'excel') {
+            $barangs = $query->onlyTrashed()->orderBy('created_at', 'desc')->orderBy('id', 'desc')->get();
             return Excel::download(new BarangExport($barangs), 'laporan_barang.xlsx');
         }
 
